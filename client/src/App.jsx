@@ -1,6 +1,6 @@
 
-import { useEffect, useState } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import HomePage from './pages/HomePage.jsx'
@@ -11,71 +11,69 @@ import TasksPage from './pages/TasksPage.jsx'
 import AccountPage from './pages/AccountPage.jsx'
 import CalendarPage from './pages/CalendarPage.jsx'
 import RemindersPage from './pages/RemindersPage.jsx'
+import HabitsPage from './pages/HabitsPage.jsx'
 import AboutPage from './pages/AboutPage.jsx'
 import SiteFooter from './components/SiteFooter.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
+import NotFoundPage from './pages/NotFoundPage.jsx'
+import SessionTimeout from './components/SessionTimeout.jsx'
+import watermark from './Images/Logo.jpeg'
 import './App.css'
 
 function App() {
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem('task-manager-theme') === 'dark' ? 'dark' : 'light'
-    } catch {
-      return 'light'
-    }
-  })
+  const location = useLocation()
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    try {
-      localStorage.setItem('task-manager-theme', theme)
-    } catch {
-      // Keep the selected theme for this session if storage is unavailable.
+    const titles = {
+      '/': 'Daily Task Manager',
+      '/register': 'Create account',
+      '/login': 'Sign in',
+      '/tasks': 'Tasks',
+      '/calendar': 'Calendar',
+      '/reminders': 'Reminders',
+      '/habits': 'Habit tracker',
+      '/about': 'About',
+      '/account': 'Account',
+      '/dashboard': 'Dashboard',
     }
-  }, [theme])
+    document.title = `${titles[location.pathname] || 'Page not found'} | Daily Task Manager`
+  }, [location.pathname])
 
   return (
     <AuthProvider>
+      <ErrorBoundary>
       <div className="site-layout">
+        <img
+          className="app-watermark"
+          src={watermark}
+          alt=""
+          aria-hidden="true"
+        />
+        <SessionTimeout />
         <div className="site-content">
           <Routes>
             <Route
               path="/"
-              element={
-                <HomePage
-                  theme={theme}
-                  onToggleTheme={() =>
-                    setTheme((currentTheme) => currentTheme === 'light' ? 'dark' : 'light')
-                  }
-                />
-              }
+              element={<HomePage />}
             />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/habits" element={<HabitsPage />} />
 
             <Route element={<ProtectedRoute />}>
               <Route path="/tasks" element={<TasksPage />} />
               <Route path="/calendar" element={<CalendarPage />} />
               <Route path="/reminders" element={<RemindersPage />} />
-              <Route path="/about" element={<AboutPage />} />
               <Route path="/account" element={<AccountPage />} />
-              <Route
-  path="/dashboard"
-  element={
-    <DashboardPage
-      theme={theme}
-      onToggleTheme={() =>
-        setTheme((currentTheme) =>
-          currentTheme === 'dark' ? 'light' : 'dark'
-        )
-      }
-    />
-  }
-/>
+              <Route path="/dashboard" element={<DashboardPage />} />
             </Route>
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </div>
         <SiteFooter />
       </div>
+      </ErrorBoundary>
     </AuthProvider>
   )
 }

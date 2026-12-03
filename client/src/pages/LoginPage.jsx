@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { FiEye, FiEyeOff } from 'react-icons/fi'
 import { apiRequest } from '../services/api.js'
 import { useAuth } from '../context/useAuth.js'
+import appLogo from '../Images/logo.jpeg'
 
 function LoginPage() {
   const navigate = useNavigate()
@@ -42,13 +43,13 @@ function LoginPage() {
   return (
     <main className="auth-page login-page">
       <div className="auth-shell">
-      <Link className="auth-brand" to="/" aria-label="Wuod Atieno home"><span className="brand-mark" aria-hidden="true">W</span><span>Wuod Atieno</span></Link>
+      <Link className="auth-brand" to="/" aria-label="Daily Task Manager home"><img className="app-brand-logo" src={appLogo} alt="" /><span>Daily Task Manager</span></Link>
       <div className="auth-layout">
       <aside className="auth-aside" aria-label="About your workspace">
         <div className="auth-aside-copy">
           <p className="auth-aside-kicker">YOUR SPACE TO FOCUS</p>
           <h2>Make room for what matters.</h2>
-          <p>Keep your tasks in one calm, clear workspace and make steady progress on the things you care about.</p>
+          <p>Pick up where you left off. Your tasks, deadlines, and focus plan are ready in one clear workspace.</p>
           <div className="auth-aside-note"><span aria-hidden="true">✓</span> A clearer day starts here</div>
         </div>
         <span className="auth-aside-orbit auth-aside-orbit-one" aria-hidden="true" />
@@ -57,7 +58,7 @@ function LoginPage() {
       <section className="auth-card">
         <p className="auth-card-kicker">YOUR WORKSPACE AWAITS</p>
         <h1 className="login-heading">Welcome back</h1>
-        <p className="auth-card-intro">Sign in to see your tasks and continue making progress.</p>
+        <p className="auth-card-intro">Sign in to review your priorities and keep your day moving forward.</p>
 
         <form onSubmit={handleSubmit}>
           <label htmlFor="email">Email address</label>

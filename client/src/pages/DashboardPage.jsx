@@ -1,10 +1,10 @@
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiAlertCircle, FiArrowUpRight, FiBarChart2, FiCalendar, FiCheckCircle, FiClock, FiHome, FiMoon, FiSun, FiTrendingUp, FiUser } from 'react-icons/fi';
+import { FiAlertCircle, FiArrowUpRight, FiBarChart2, FiBell, FiCalendar, FiCheckCircle, FiCheckSquare, FiClock, FiTarget, FiTrendingUp, FiUser } from 'react-icons/fi';
 import { getDashboard } from '../services/dashboardService';
 import { useAuth } from '../context/useAuth.js';
-import TaskReminderBell from '../components/TaskReminderBell.jsx'
+import appLogo from '../Images/logo.jpeg'
 
 function formatDueDate(value) {
   const dateOnly = value instanceof Date
@@ -66,7 +66,7 @@ function TaskList({ tasks, emptyMessage }) {
   );
 }
 
-function DashboardPage({ theme, onToggleTheme, embedded = false }) {
+function DashboardPage({ embedded = false }) {
   const { user } = useAuth();
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -124,10 +124,10 @@ function DashboardPage({ theme, onToggleTheme, embedded = false }) {
   const stats = dashboard.stats;
 
   const statisticCards = [
-    { label: 'Total tasks', value: stats.total_tasks, detail: 'All your tasks', icon: <FiBarChart2 aria-hidden="true" />, tone: 'blue' },
-    { label: 'Completed', value: stats.completed_tasks, detail: 'Finished tasks', icon: <FiCheckCircle aria-hidden="true" />, tone: 'coral' },
-    { label: 'Pending', value: stats.pending_tasks, detail: 'Still in progress', icon: <FiClock aria-hidden="true" />, tone: 'lavender' },
-    { label: 'Overdue', value: stats.overdue_tasks, detail: 'Need your attention', icon: <FiAlertCircle aria-hidden="true" />, tone: 'rose' },
+    { label: 'Total tasks', value: stats.total_tasks, detail: 'Tasks in your workspace', icon: <FiBarChart2 aria-hidden="true" />, tone: 'blue' },
+    { label: 'Completed', value: stats.completed_tasks, detail: 'Successfully completed', icon: <FiCheckCircle aria-hidden="true" />, tone: 'coral' },
+    { label: 'Pending', value: stats.pending_tasks, detail: 'Awaiting completion', icon: <FiClock aria-hidden="true" />, tone: 'lavender' },
+    { label: 'Overdue', value: stats.overdue_tasks, detail: 'Past their due date', icon: <FiAlertCircle aria-hidden="true" />, tone: 'rose' },
   ];
   const todayLabel = new Date().toLocaleDateString('en-KE', {
     weekday: 'long',
@@ -146,31 +146,45 @@ function DashboardPage({ theme, onToggleTheme, embedded = false }) {
   return (
     <main className={`dashboard-page${embedded ? ' dashboard-page-embedded' : ''}`}>
       <div className="dashboard-frame">
+        <aside className="dashboard-rail" aria-label="Workspace navigation">
+          <Link className="dashboard-rail-brand" to="/" aria-label="Daily Task Manager home"><img src={appLogo} alt="" /></Link>
+          <nav aria-label="Main navigation">
+            <Link className="is-active" to="/dashboard" aria-current="page" aria-label="Dashboard" title="Dashboard"><FiBarChart2 aria-hidden="true" /></Link>
+            <Link to="/tasks" aria-label="My tasks" title="My tasks"><FiCheckSquare aria-hidden="true" /></Link>
+            <Link to="/calendar" aria-label="Calendar" title="Calendar"><FiCalendar aria-hidden="true" /></Link>
+            <Link to="/reminders" aria-label="Reminders" title="Reminders"><FiBell aria-hidden="true" /></Link>
+            <Link to="/habits" aria-label="Habits" title="Habits"><FiTarget aria-hidden="true" /></Link>
+          </nav>
+          <Link className="dashboard-rail-account" to="/account" aria-label="Account settings" title="Account settings">
+            <FiUser aria-hidden="true" />
+          </Link>
+        </aside>
         <div className="dashboard-canvas">
           <header className="dashboard-header dashboard-header-hero">
             <div className="dashboard-welcome">
+              <Link className="dashboard-brand" to="/" aria-label="Daily Task Manager home">
+                <img className="app-brand-logo" src={appLogo} alt="" />
+                <span>Daily Task Manager</span>
+              </Link>
               <p className="dashboard-eyebrow"><FiCalendar aria-hidden="true" /> <span>{todayLabel}</span></p>
               <h1>{greeting}, {firstName}!</h1>
-              <p className="dashboard-description">Here’s your day at a glance. Keep your priorities moving.</p>
+              <p className="dashboard-description">A clear view of today’s priorities, progress, and what deserves your attention next.</p>
             </div>
             <div className="dashboard-header-side">
-              <div className="dashboard-header-controls">
-                <button
-                  type="button"
-                  className="theme-toggle"
-                  onClick={onToggleTheme}
-                  aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-                  title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-                >
-                  {theme === 'dark'
-                    ? <><FiSun aria-hidden="true" /><span>Light</span></>
-                    : <><FiMoon aria-hidden="true" /><span>Dark</span></>}
-                </button>
+              <div className="dashboard-welcome-profile">
+                <Link className="dashboard-welcome-avatar" to="/account" aria-label="Open account settings">
+                  {user?.profile_picture
+                    ? <img src={user.profile_picture} alt={`${user?.name || user?.username || 'Your'} profile`} />
+                    : <FiUser aria-hidden="true" />}
+                </Link>
+                <div className="dashboard-welcome-profile-copy">
+                  <span>YOUR WORKSPACE</span>
+                  <strong>{user?.name || user?.username || 'My account'}</strong>
+                  <Link to="/account">Manage profile <FiArrowUpRight aria-hidden="true" /></Link>
+                </div>
               </div>
               <div className="dashboard-user-actions">
-                <Link className="dashboard-home-link" to="/" aria-label="Go to home"><FiHome aria-hidden="true" /><span>Home</span></Link>
                 <Link className="dashboard-focus-link" to="/#weekly-focus"><FiTrendingUp aria-hidden="true" /><span>Weekly focus</span></Link>
-                <TaskReminderBell />
               </div>
               <div className="dashboard-header-progress">
                 <div
@@ -198,7 +212,7 @@ function DashboardPage({ theme, onToggleTheme, embedded = false }) {
                 <div className="dashboard-section-header">
                   <div>
                     <h2 id="dashboard-overview-title">My Tasks</h2>
-                    <p>Your workload, organized at a glance.</p>
+                    <p>Track the work in motion and see how far you’ve come.</p>
                   </div>
                   <Link className="dashboard-view-all" to="/tasks">View all <FiArrowUpRight aria-hidden="true" /></Link>
                 </div>
@@ -218,7 +232,7 @@ function DashboardPage({ theme, onToggleTheme, embedded = false }) {
                 <div className="dashboard-section-header">
                   <div>
                     <h2 id="dashboard-progress-title">Task Progress</h2>
-                    <p>Every completed task moves you forward.</p>
+                    <p>Small steps add up. Keep your momentum going.</p>
                   </div>
                   <span className="dashboard-progress-rate">{stats.completion_rate}%</span>
                 </div>
@@ -238,29 +252,29 @@ function DashboardPage({ theme, onToggleTheme, embedded = false }) {
                 <div className="dashboard-section-header">
                   <div>
                     <h2>Due today</h2>
-                    <p>Make time for these today.</p>
+                    <p>Give today’s priorities the space they need.</p>
                   </div>
                   <span className="dashboard-count">{dashboard.dueToday.length}</span>
                 </div>
-                <TaskList tasks={dashboard.dueToday} emptyMessage="You have no pending tasks due today." />
+                <TaskList tasks={dashboard.dueToday} emptyMessage="No pending tasks are scheduled for today." />
               </section>
 
               <section className="dashboard-section dashboard-task-panel">
                 <div className="dashboard-section-header">
                   <div>
                     <h2>Upcoming tasks</h2>
-                    <p>Your next five pending tasks.</p>
+                    <p>Get a head start on what’s coming up.</p>
                   </div>
                   <span className="dashboard-count">{dashboard.upcoming.length}</span>
                 </div>
-                <TaskList tasks={dashboard.upcoming} emptyMessage="No upcoming tasks. You're all caught up." />
+                <TaskList tasks={dashboard.upcoming} emptyMessage="No upcoming tasks are currently scheduled." />
               </section>
             </aside>
           </div>
 
           <footer className="dashboard-actions">
             <Link className="dashboard-account-footer" to="/account" aria-label={`Open account settings for ${user?.name || user?.username || 'my account'}`}>
-              {user?.profile_picture ? <img src={user.profile_picture} alt="" /> : <span className="dashboard-account-footer-avatar"><FiUser aria-hidden="true" /></span>}
+              <span className="dashboard-account-footer-avatar"><FiUser aria-hidden="true" /></span>
               <span><small>ACCOUNT</small><strong>{user?.name || user?.username || 'My account'}</strong></span>
               <FiArrowUpRight aria-hidden="true" />
             </Link>

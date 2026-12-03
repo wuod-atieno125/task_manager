@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { FiArrowLeft, FiUser } from 'react-icons/fi'
+import { FiUser } from 'react-icons/fi'
+import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
 import { useAuth } from '../context/useAuth.js'
 import { recordTaskCompletion } from '../services/focusHistory.js'
 import {
@@ -298,7 +298,8 @@ function TasksPage() {
   }
 
   return (
-    <main className="auth-page task-page">
+    <main className="auth-page task-page workspace-page-layout">
+      <WorkspaceSidebar />
       <div className="task-workspace">
         <header className="task-heading">
             <p className="task-heading-welcome">
@@ -308,10 +309,7 @@ function TasksPage() {
               <span>Welcome, <span className="task-user-name">{firstName}</span>.</span>
             </p>
           <h1>My Tasks</h1>
-          <Link className="task-back-home" to="/" aria-label="Back to home">
-            <FiArrowLeft aria-hidden="true" />
-            <span>Home</span>
-          </Link>
+          <p className="task-heading-description">Record upcoming work, assign priorities, and maintain a clear view of deadlines and progress.</p>
         </header>
 
         <section
@@ -466,8 +464,8 @@ function TasksPage() {
           {!tasksLoading && !error && visibleTasks.length === 0 && (
             <p>
               {search || statusFilter || priorityFilter || dateFilter
-                ? 'No tasks match found.'
-                : 'You have no tasks yet.'}
+                ? 'No tasks match the selected search and filter criteria.'
+                : 'No tasks have been added yet. Create a task to begin organizing your work.'}
             </p>
           )}
 

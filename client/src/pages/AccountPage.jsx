@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { FiCamera, FiEye, FiEyeOff, FiHome, FiLogOut, FiTrash2, FiUser } from 'react-icons/fi'
+import { useNavigate } from 'react-router-dom'
+import { FiCamera, FiEye, FiEyeOff, FiLogOut, FiTrash2, FiUser } from 'react-icons/fi'
 import { useAuth } from '../context/useAuth.js'
 import { deleteAccount, updatePassword, updateProfile } from '../services/accountService.js'
+import { isStrongPassword, passwordPolicyMessage } from '../services/passwordPolicy.js'
+import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
 
-function PasswordField({ id, label, value, onChange, autoComplete, required = false, minLength, labelClassName = '', inputClassName = '', wrapperClassName = '' }) {
+function PasswordField({ id, label, value, onChange, autoComplete, required = false, minLength, maxLength, labelClassName = '', inputClassName = '', wrapperClassName = '' }) {
   const [visible, setVisible] = useState(false)
 
   return (
@@ -20,6 +22,7 @@ function PasswordField({ id, label, value, onChange, autoComplete, required = fa
           onChange={onChange}
           required={required}
           minLength={minLength}
+          maxLength={maxLength}
         />
         <button
           className="account-password-toggle"
@@ -113,8 +116,12 @@ function AccountPage() {
     event.preventDefault()
     setPasswordError('')
     setNotice('')
-    if (!passwords.current || passwords.next.length < 8) {
-      setPasswordError('Enter your current password and a new password with at least 8 characters.')
+    if (!passwords.current) {
+      setPasswordError('Enter your current password.')
+      return
+    }
+    if (!isStrongPassword(passwords.next)) {
+      setPasswordError(passwordPolicyMessage)
       return
     }
     if (passwords.next !== passwords.confirm) {
@@ -161,10 +168,10 @@ function AccountPage() {
   }
 
   return (
-    <main className="account-page">
+    <main className="account-page workspace-page-layout">
+      <WorkspaceSidebar />
       <div className="account-shell">
         <div className="account-topbar">
-          <Link className="account-home-link" to="/" aria-label="Go to home"><FiHome aria-hidden="true" /><span>Back to home</span></Link>
           <span className="account-topbar-label">Workspace <span aria-hidden="true">/</span> Account</span>
         </div>
         <header className="account-header">
@@ -174,7 +181,7 @@ function AccountPage() {
           <div className="account-header-copy">
             <p className="account-eyebrow">ACCOUNT SETTINGS</p>
             <h1>Account settings</h1>
-            <p>Keep your personal details and sign-in security up to date.</p>
+            <p>Manage the details connected to your workspace and keep your sign-in protected.</p>
           </div>
           <span className="account-header-badge">Personal workspace</span>
         </header>
@@ -182,7 +189,7 @@ function AccountPage() {
         {notice && <p className="account-message account-success" role="status">{notice}</p>}
 
         <section className="account-card" aria-labelledby="profile-heading">
-          <div className="account-card-heading"><div><h2 id="profile-heading">Profile details</h2><p>Change your display name or email address.</p></div></div>
+          <div className="account-card-heading"><div><h2 id="profile-heading">Profile details</h2><p>Update the name and email address associated with your account.</p></div></div>
           <div className="profile-picture-row">
             <div className="profile-picture-preview" aria-label="Profile picture preview">
               {picture ? <img src={picture} alt="Selected profile" /> : <FiUser aria-hidden="true" />}
@@ -209,18 +216,18 @@ function AccountPage() {
         </section>
 
         <section className="account-card" aria-labelledby="password-heading">
-          <div className="account-card-heading"><div><h2 id="password-heading">Change password</h2><p>Choose a strong password you do not use elsewhere.</p></div></div>
+          <div className="account-card-heading"><div><h2 id="password-heading">Change password</h2><p>Use a unique password that meets the account security requirements.</p></div></div>
           <form className="account-form" onSubmit={savePassword}>
             <PasswordField id="current-password" label="Current password" autoComplete="current-password" value={passwords.current} onChange={(event) => setPasswords({ ...passwords, current: event.target.value })} required />
-            <PasswordField id="new-password" label="New password" autoComplete="new-password" value={passwords.next} onChange={(event) => setPasswords({ ...passwords, next: event.target.value })} minLength={8} required />
-            <PasswordField id="confirm-password" label="Confirm new password" autoComplete="new-password" value={passwords.confirm} onChange={(event) => setPasswords({ ...passwords, confirm: event.target.value })} minLength={8} required />
+            <PasswordField id="new-password" label="New password" autoComplete="new-password" value={passwords.next} onChange={(event) => setPasswords({ ...passwords, next: event.target.value })} minLength={6} maxLength={72} required />
+            <PasswordField id="confirm-password" label="Confirm new password" autoComplete="new-password" value={passwords.confirm} onChange={(event) => setPasswords({ ...passwords, confirm: event.target.value })} minLength={6} maxLength={72} required />
             {passwordError && <p className="form-error" role="alert">{passwordError}</p>}
             <button className="primary-button" type="submit" disabled={busyActions.password}>{busyActions.password ? 'Updating…' : 'Update password'}</button>
           </form>
         </section>
 
         <section className="account-card account-actions-card" aria-labelledby="security-heading">
-          <div className="account-card-heading"><div><p className="account-eyebrow">SECURITY</p><h2 id="security-heading">Account access</h2><p>Sign out on this device or permanently delete your account and tasks.</p></div></div>
+          <div className="account-card-heading"><div><p className="account-eyebrow">SECURITY</p><h2 id="security-heading">Account access</h2><p>End your current session or permanently remove your account and associated tasks.</p></div></div>
           <div className="account-access-actions">
             <button className="secondary-button" type="button" onClick={handleLogout} disabled={busyActions.logout}><FiLogOut aria-hidden="true" /> {busyActions.logout ? 'Signing out…' : 'Log out'}</button>
             <button className="danger-button" type="button" onClick={() => { setAccessError(''); setShowDelete(true) }}><FiTrash2 aria-hidden="true" /> Delete account</button>
@@ -232,7 +239,7 @@ function AccountPage() {
       {showDelete && <div className="delete-dialog-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowDelete(false) }}>
         <section className="delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="account-delete-title" aria-describedby="account-delete-description">
           <h2 id="account-delete-title">Remove this account?</h2>
-          <p id="account-delete-description">This permanently deletes your account and its tasks. Enter your password to confirm.</p>
+          <p id="account-delete-description">This action permanently deletes your account and associated tasks. Enter your password to confirm deletion.</p>
           <PasswordField id="delete-account-password" label="Current password" labelClassName="account-delete-password-label" inputClassName="account-delete-password" wrapperClassName="account-delete-password-wrap" autoComplete="current-password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} />
           {accessError && <p className="form-error" role="alert">{accessError}</p>}
           <div className="delete-dialog-actions"><button className="secondary-button" type="button" disabled={busyActions.delete} onClick={() => { setShowDelete(false); setDeletePassword(''); setAccessError('') }}>Cancel</button><button className="delete-confirm-button" type="button" disabled={busyActions.delete || !deletePassword} onClick={handleDelete}>{busyActions.delete ? 'Deleting…' : 'Delete account'}</button></div>

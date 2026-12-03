@@ -4,24 +4,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
 import {
-  FiHome,
   FiCalendar,
-  FiBookOpen,
-  FiBell,
   FiCheckCircle,
   FiCheckSquare,
   FiArrowRight,
   FiBarChart2,
   FiClock,
-  FiCopy,
   FiEdit3,
-  FiFileText,
   FiFlag,
-  FiFolder,
   FiList,
-  FiMoon,
   FiLogOut,
-  FiSettings,
   FiSun,
   FiTrendingUp,
   FiUser,
@@ -29,7 +21,6 @@ import {
   FiZap,
   FiPause,
   FiPlay,
-  FiPieChart,
   FiPlus,
   FiRotateCcw,
   FiCoffee,
@@ -39,6 +30,7 @@ import {
 import { createTask, getTasks } from '../services/taskService.js'
 import { getFocusHistory } from '../services/focusHistory.js'
 import TaskReminderBell from '../components/TaskReminderBell.jsx'
+import appLogo from '../Images/logo.jpeg'
 
 function getNairobiDateKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -72,9 +64,12 @@ function getFocusWeekDays(date = new Date()) {
   return Array.from({ length: 7 }, (_, index) => {
     const day = new Date(monday)
     day.setUTCDate(monday.getUTCDate() + index)
+    const key = day.toISOString().slice(0, 10)
     return {
-      key: day.toISOString().slice(0, 10),
+      key,
       label: day.toLocaleDateString('en-KE', { weekday: 'short', timeZone: 'Africa/Nairobi' }),
+      dateLabel: day.toLocaleDateString('en-KE', { day: 'numeric', month: 'short', timeZone: 'Africa/Nairobi' }),
+      isToday: key === todayKey,
     }
   })
 }
@@ -94,7 +89,7 @@ function readFocusPlan(key) {
   }
 }
 
-function HomePage({ theme, onToggleTheme }) {
+function HomePage() {
   const { user, loading, logout } = useAuth()
   const focusPlanKey = `task-manager-focus-plan:${user?.id || user?.email || user?.username || 'guest'}`
   const location = useLocation()
@@ -102,6 +97,30 @@ function HomePage({ theme, onToggleTheme }) {
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') setSidebarOpen(false)
+    }
+
+    function handleResize() {
+      if (window.innerWidth > 760) setSidebarOpen(false)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('resize', handleResize)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [sidebarOpen])
   const [timerMode, setTimerMode] = useState('focus')
   const [secondsLeft, setSecondsLeft] = useState(30 * 60)
   const [focusMinutes, setFocusMinutes] = useState(30)
@@ -288,6 +307,7 @@ function HomePage({ theme, onToggleTheme }) {
     }))
     const weeklyCompletions = focusDayCounts.reduce((total, day) => total + day.count, 0)
     const maxDailyCompletions = Math.max(1, ...focusDayCounts.map((day) => day.count))
+    const activeFocusDays = focusDayCounts.filter((day) => day.count > 0).length
 
     return (
       <div className="home-workspace">
@@ -300,45 +320,31 @@ function HomePage({ theme, onToggleTheme }) {
           />
         )}
         <aside className={`home-sidebar${sidebarOpen ? ' is-mobile-open' : ''}`} aria-label="Main navigation">
-          <button
-            className="home-sidebar-toggle"
-            type="button"
-            aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={sidebarOpen}
-            aria-controls="home-sidebar-navigation"
-            onClick={() => setSidebarOpen((open) => !open)}
-          >
-            {sidebarOpen ? <FiX aria-hidden="true" /> : <FiMenu aria-hidden="true" />}
-          </button>
-          <Link className="home-sidebar-brand" to="/" aria-label="Wuod Atieno home">
-            <span className="home-sidebar-brand-mark" aria-hidden="true">W</span>
-            <span>Wuod Atieno</span>
-          </Link>
-          <div className="home-sidebar-section-label">Workspace</div>
-          <nav id="home-sidebar-navigation" className="home-sidebar-nav" aria-label="Workspace navigation">
-            <Link className={location.pathname === '/' ? 'is-active' : undefined} to="/" aria-current={location.pathname === '/' ? 'page' : undefined} title="Home" onClick={() => setSidebarOpen(false)}><FiHome aria-hidden="true" /><span>Home</span></Link>
-            <Link className={location.pathname === '/dashboard' ? 'is-active' : undefined} to="/dashboard" aria-current={location.pathname === '/dashboard' ? 'page' : undefined} title="Dashboard" onClick={() => setSidebarOpen(false)}><FiBarChart2 aria-hidden="true" /><span>Dashboard</span></Link>
-            <Link className={location.pathname === '/tasks' ? 'is-active' : undefined} to="/tasks" aria-current={location.pathname === '/tasks' ? 'page' : undefined} title="My Tasks" onClick={() => setSidebarOpen(false)}><FiCheckSquare aria-hidden="true" /><span>My Tasks</span></Link>
-            <Link className={location.pathname === '/calendar' ? 'is-active' : undefined} to="/calendar" aria-current={location.pathname === '/calendar' ? 'page' : undefined} title="Calendar" onClick={() => setSidebarOpen(false)}><FiCalendar aria-hidden="true" /><span>Calendar</span></Link>
-          </nav>
-          <div className="home-sidebar-section-label">Daily tools</div>
-          <nav className="home-sidebar-nav" aria-label="Daily tools">
-            <Link to="/#focus-title" title="Focus session" onClick={() => setSidebarOpen(false)}><FiTarget aria-hidden="true" /><span>Focus session</span></Link>
-            <Link to="/#daily-intention" title="Daily intention" onClick={() => setSidebarOpen(false)}><FiEdit3 aria-hidden="true" /><span>Daily intention</span></Link>
-            <Link to="/#weekly-focus" title="Weekly focus" onClick={() => setSidebarOpen(false)}><FiTrendingUp aria-hidden="true" /><span>Weekly focus</span></Link>
-            <Link className={location.pathname === '/reminders' ? 'is-active' : undefined} to="/reminders" aria-current={location.pathname === '/reminders' ? 'page' : undefined} title="Reminders" onClick={() => setSidebarOpen(false)}><FiBell aria-hidden="true" /><span>Reminders</span></Link>
-          </nav>
-          <div className="home-sidebar-section-label">Account</div>
-          <nav className="home-sidebar-nav" aria-label="Account navigation">
-            <Link className={location.pathname === '/account' ? 'is-active' : undefined} to="/account" aria-current={location.pathname === '/account' ? 'page' : undefined} title="Account settings" onClick={() => setSidebarOpen(false)}><FiSettings aria-hidden="true" /><span>Account settings</span></Link>
-            <Link className={location.pathname === '/about' ? 'is-active' : undefined} to="/about" aria-current={location.pathname === '/about' ? 'page' : undefined} title="About & guide" onClick={() => setSidebarOpen(false)}><FiBookOpen aria-hidden="true" /><span>About &amp; guide</span></Link>
-          </nav>
-          <div className="home-sidebar-section-label">Coming soon</div>
-          <div className="home-sidebar-nav home-sidebar-upcoming" role="list" aria-label="Planned features">
-            <div className="home-sidebar-upcoming-item" role="listitem" title="Projects is planned for a future update"><FiFolder aria-hidden="true" /><span>Projects</span><small>Soon</small></div>
-            <div className="home-sidebar-upcoming-item" role="listitem" title="Notes is planned for a future update"><FiFileText aria-hidden="true" /><span>Notes</span><small>Soon</small></div>
-            <div className="home-sidebar-upcoming-item" role="listitem" title="Templates is planned for a future update"><FiCopy aria-hidden="true" /><span>Templates</span><small>Soon</small></div>
-            <div className="home-sidebar-upcoming-item" role="listitem" title="Reports is planned for a future update"><FiPieChart aria-hidden="true" /><span>Reports</span><small>Soon</small></div>
+          <div className="home-sidebar-main">
+            <button
+              className="home-sidebar-toggle"
+              type="button"
+              aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={sidebarOpen}
+              aria-controls="home-sidebar-navigation"
+              onClick={() => setSidebarOpen((open) => !open)}
+            >
+              {sidebarOpen ? <FiX aria-hidden="true" /> : <FiMenu aria-hidden="true" />}
+            </button>
+            <Link className="home-sidebar-brand" to="/" aria-label="Daily Task Manager home">
+              <img className="app-brand-logo" src={appLogo} alt="" />
+              <span>Daily Task Manager</span>
+            </Link>
+            <nav id="home-sidebar-navigation" className="home-sidebar-nav" aria-label="Primary navigation">
+              <Link className={location.pathname === '/dashboard' ? 'is-active' : undefined} to="/dashboard" aria-current={location.pathname === '/dashboard' ? 'page' : undefined} title="Dashboard" onClick={() => setSidebarOpen(false)}><FiBarChart2 aria-hidden="true" /><span>Dashboard</span></Link>
+              <Link className={location.pathname === '/tasks' ? 'is-active' : undefined} to="/tasks" aria-current={location.pathname === '/tasks' ? 'page' : undefined} title="My Tasks" onClick={() => setSidebarOpen(false)}><FiCheckSquare aria-hidden="true" /><span>My Tasks</span></Link>
+              <Link className={location.pathname === '/calendar' ? 'is-active' : undefined} to="/calendar" aria-current={location.pathname === '/calendar' ? 'page' : undefined} title="Calendar" onClick={() => setSidebarOpen(false)}><FiCalendar aria-hidden="true" /><span>Calendar</span></Link>
+              <Link className={location.pathname === '/habits' ? 'is-active' : undefined} to="/habits" aria-current={location.pathname === '/habits' ? 'page' : undefined} title="Habit tracker" onClick={() => setSidebarOpen(false)}><FiTarget aria-hidden="true" /><span>Habits</span></Link>
+            </nav>
+          </div>
+          <div className="home-sidebar-notifications" role="group" aria-label="Notifications">
+            <TaskReminderBell />
+            <Link className="home-sidebar-notifications-link" to="/reminders" aria-current={location.pathname === '/reminders' ? 'page' : undefined} onClick={() => setSidebarOpen(false)}>Reminders</Link>
           </div>
           <div className="home-sidebar-bottom">
             <Link className="home-sidebar-profile" to="/account" onClick={() => setSidebarOpen(false)}>
@@ -360,25 +366,26 @@ function HomePage({ theme, onToggleTheme }) {
               <button className="home-header-menu" type="button" aria-label="Open navigation menu" aria-expanded={sidebarOpen} aria-controls="home-sidebar-navigation" onClick={() => setSidebarOpen(true)}>
                 <FiMenu aria-hidden="true" />
               </button>
-              <TaskReminderBell />
-              <button className="theme-toggle" type="button" onClick={onToggleTheme} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`} title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}>
-                {theme === 'light' ? <FiMoon aria-hidden="true" /> : <FiSun aria-hidden="true" />}
-              </button>
             </div>
           </header>
           <section className="home-portal-hero home-focus-hero">
             <div className="home-portal-hero-copy">
               <span className="home-portal-kicker"><FiSun aria-hidden="true" /> A LITTLE SPACE TO FOCUS</span>
               <h1>Welcome back, {user.name?.trim().split(/\s+/)[0] || user.username || 'there'}.</h1>
-              <p>Give your attention to one thing at a time. Set an intention, settle into a short focus session, and let the rest wait.</p>
+              <p>Choose what matters most, make a plan you can finish, and protect a little time to do focused work.</p>
             </div>
-            <div className="home-portal-illustration" aria-hidden="true"><div className="home-portal-illustration-ring" /><FiZap /></div>
+            <div className="home-portal-illustration">
+              <div className="home-portal-illustration-ring" aria-hidden="true" />
+              {user.profile_picture
+                ? <img className="home-portal-profile-picture" src={user.profile_picture} alt={`${user.name || user.username || 'Your'} profile picture`} />
+                : <FiZap aria-hidden="true" />}
+            </div>
           </section>
           <div className="home-focus-layout">
             <div className="home-focus-planner">
               <section className="home-plan-card" aria-labelledby="focus-plan-heading">
                 <div className="home-plan-heading"><div><p className="eyebrow">MAKE A REALISTIC PLAN</p><h2 id="focus-plan-heading">Plan your tasks</h2></div><span className="home-plan-count">{plannedTasks.length} planned</span></div>
-                <p className="home-plan-intro">Choose a few tasks to work through, one at a time.</p>
+                <p className="home-plan-intro">Prioritize a focused set of tasks and work through them in sequence.</p>
                 <div className="home-plan-add-row">
                   <label className="visually-hidden" htmlFor="focus-plan-task">Choose a task to add to your focus plan</label>
                   <select id="focus-plan-task" value={focusTaskToAdd} onChange={(event) => setFocusTaskToAdd(event.target.value)} disabled={availableFocusTasks.length === 0 || tasksLoading}>
@@ -418,12 +425,12 @@ function HomePage({ theme, onToggleTheme }) {
               </section>
             </div>
             <div className="home-focus-side">
-              <section className="home-intention-card"><span className="home-focus-side-icon"><FiEdit3 aria-hidden="true" /></span><p className="eyebrow">SET YOUR DIRECTION</p><h2>What would make today feel meaningful?</h2><label className="home-intention-label" htmlFor="daily-intention">Your intention</label><textarea id="daily-intention" value={intention} onChange={updateIntention} maxLength={180} placeholder="For example: finish the first draft…" /><div className="home-intention-footer"><span>{intention.length}/180</span><span><FiCheckCircle aria-hidden="true" /> Saved on this device</span></div></section>
+              <section className="home-intention-card"><span className="home-focus-side-icon"><FiEdit3 aria-hidden="true" /></span><p className="eyebrow">SET YOUR DIRECTION</p><h2>What is the most important outcome for today?</h2><label className="home-intention-label" htmlFor="daily-intention">Daily intention</label><textarea id="daily-intention" value={intention} onChange={updateIntention} maxLength={180} placeholder="Example: complete the first draft" /><div className="home-intention-footer"><span>{intention.length}/180</span><span><FiCheckCircle aria-hidden="true" /> Saved on this device</span></div></section>
               <section className={`home-quick-task-card${quickTaskSaved ? ' is-saved' : ''}`} aria-labelledby="quick-task-heading">
                 <div className="home-quick-task-heading"><span><FiPlus aria-hidden="true" /></span><div><p className="eyebrow">CATCH IT WHILE IT'S FRESH</p><h2 id="quick-task-heading">Quick add</h2></div></div>
                 <form onSubmit={handleQuickTaskSubmit}>
                   <label className="visually-hidden" htmlFor="quick-task-title">Task name</label>
-                  <input id="quick-task-title" type="text" value={quickTaskTitle} onChange={(event) => setQuickTaskTitle(event.target.value)} maxLength={150} placeholder="What needs to get done?" required />
+                  <input id="quick-task-title" type="text" value={quickTaskTitle} onChange={(event) => setQuickTaskTitle(event.target.value)} maxLength={150} placeholder="Enter a task title" required />
                   <div className="home-quick-task-submit-row">
                     <label htmlFor="quick-task-date">Due</label>
                     <input id="quick-task-date" type="date" min={todayKey} value={quickTaskDueDate} onChange={(event) => setQuickTaskDueDate(event.target.value)} required />
@@ -439,7 +446,7 @@ function HomePage({ theme, onToggleTheme }) {
                   {quickTaskSaved && <p className="home-quick-task-success" role="status"><FiCheckCircle aria-hidden="true" /> Added to your tasks</p>}
                 </form>
               </section>
-              <section className="home-focus-tip"><span><FiZap aria-hidden="true" /></span><div><strong>A gentle reminder</strong><p>You don’t need to finish everything today. Just decide what deserves your attention next.</p></div></section>
+              <section className="home-focus-tip"><span><FiZap aria-hidden="true" /></span><div><strong>Maintain a sustainable pace</strong><p>Focus on the highest-priority next step and adjust your plan as the day evolves.</p></div></section>
             </div>
           </div>
           <section className="home-next-task" aria-labelledby="home-next-task-heading">
@@ -448,7 +455,7 @@ function HomePage({ theme, onToggleTheme }) {
               <p className="eyebrow">NEXT UP</p>
               <h2 id="home-next-task-heading">{tasksLoading ? 'Finding your next task…' : tasksError ? 'Could not load your next task' : nextTask?.title || 'You’re all caught up'}</h2>
               {!tasksLoading && nextTask && <p>Due {formatTaskDueDate(nextTask.due_date)}</p>}
-              {!tasksLoading && !tasksError && !nextTask && <p>Add a due date to a task and it’ll show up here.</p>}
+              {!tasksLoading && !tasksError && !nextTask && <p>Assign a due date to a task to highlight your next deadline here.</p>}
             </div>
             {!tasksLoading && nextTask && <span className={`home-next-task-priority priority-${String(nextTask.priority || 'medium').toLowerCase()}`}>{nextTask.priority || 'medium'} priority</span>}
             <Link to="/tasks" className="home-next-task-link" aria-label={nextTask ? `Open tasks to work on ${nextTask.title}` : 'Open tasks'}><FiArrowRight aria-hidden="true" /></Link>
@@ -474,25 +481,32 @@ function HomePage({ theme, onToggleTheme }) {
                     {todayTasks.length > 3 && <li className="home-task-more">+{todayTasks.length - 3} more due today</li>}
                   </ul>
                 )}
-                {!tasksLoading && todayTasks.length === 0 && <p className="home-task-snapshot-message">Nothing due today. A good day to get ahead or take a breather.</p>}
+                {!tasksLoading && todayTasks.length === 0 && <p className="home-task-snapshot-message">No tasks are due today. Review upcoming work or use the time for longer-term priorities.</p>}
               </>
             )}
           </section>
           <section id="weekly-focus" className="home-weekly-focus" aria-labelledby="home-weekly-focus-heading">
             <div className="home-weekly-focus-heading">
-              <div><p className="eyebrow">SMALL WINS ADD UP</p><h2 id="home-weekly-focus-heading">Your week in focus</h2></div>
-              <div className="home-weekly-focus-total"><strong>{weeklyCompletions}</strong><span>{weeklyCompletions === 1 ? 'task' : 'tasks'} completed</span></div>
+              <div>
+                <p className="eyebrow">WEEKLY MOMENTUM</p>
+                <h2 id="home-weekly-focus-heading">Your week in focus</h2>
+                <p className="home-weekly-focus-period">{focusDayCounts[0].dateLabel} – {focusDayCounts[6].dateLabel}</p>
+              </div>
+              <div className="home-weekly-focus-summary">
+                <div><span>Completed</span><strong>{weeklyCompletions}</strong><small>{weeklyCompletions === 1 ? 'task' : 'tasks'}</small></div>
+                <div><span>Active days</span><strong>{activeFocusDays}<small>/7</small></strong></div>
+              </div>
             </div>
-            <div className="home-weekly-focus-chart" role="img" aria-label={`${weeklyCompletions} tasks completed this week. Daily totals: ${focusDayCounts.map((day) => `${day.label} ${day.count}`).join(', ')}.`}>
+            <ol className="home-weekly-focus-days" aria-label="Daily task completions this week">
               {focusDayCounts.map((day) => (
-                <div className="home-weekly-focus-day" key={day.key}>
-                  <span className="home-weekly-focus-count">{day.count || ''}</span>
-                  <div className="home-weekly-focus-track"><span style={{ height: `${day.count ? Math.max(12, (day.count / maxDailyCompletions) * 100) : 0}%` }} /></div>
-                  <span className="home-weekly-focus-label">{day.label}</span>
-                </div>
+                <li className={`home-weekly-focus-day${day.isToday ? ' is-today' : ''}${day.count ? ' has-completions' : ''}`} key={day.key} aria-label={`${day.label}, ${day.dateLabel}: ${day.count} ${day.count === 1 ? 'task' : 'tasks'} completed`}>
+                  <div className="home-weekly-focus-day-heading"><span>{day.label}</span><strong>{day.count}</strong></div>
+                  <span className="home-weekly-focus-meter" aria-hidden="true"><span style={{ width: `${(day.count / maxDailyCompletions) * 100}%` }} /></span>
+                  <small>{day.dateLabel}</small>
+                </li>
               ))}
-            </div>
-            <p className="home-weekly-focus-note">Progress is tracked on this device from the moment you complete a task.</p>
+            </ol>
+            <p className="home-weekly-focus-note">This summary reflects task completions recorded on this device.</p>
           </section>
         </main>
       </div>
@@ -502,61 +516,53 @@ function HomePage({ theme, onToggleTheme }) {
   return (
     <div className="app landing-page">
       <header className="app-header landing-header">
-        <Link className="brand" to="/" aria-label="Wuod Atieno home">
-          <span className="brand-mark" aria-hidden="true">W</span>
-          <span>Wuod Atieno</span>
+        <Link className="brand" to="/" aria-label="Daily Task Manager home">
+          <img className="app-brand-logo" src={appLogo} alt="" />
+          <span>Daily Task Manager</span>
         </Link>
 
         <nav className="landing-nav" aria-label="Main navigation">
           <a href="#features">Features</a>
+          <Link to="/habits">Habit tracker</Link>
           <Link className="landing-signin" to="/login">Login</Link>
           <Link className="landing-nav-cta" to="/register">Register</Link>
-          <button
-            className="theme-toggle"
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-            title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-          >
-            {theme === 'light' ? <FiMoon aria-hidden="true" /> : <FiSun aria-hidden="true" />}
-          </button>
         </nav>
       </header>
 
       <main className="main-content home-content">
         <section className="welcome-section">
           <div className="welcome-copy">
-            <p className="eyebrow">A CALMER WAY TO GET THINGS DONE</p>
-            <h1>Less juggling.<br /><span>More doing.</span></h1>
-            <p className="welcome-description">
-              Bring your tasks, priorities, and deadlines into one clear view. Make a plan that feels manageable, then move through it one step at a time.
+            <p className="eyebrow">FOCUS ON WHAT MOVES YOU FORWARD</p>
+            <h1>Make room for<br /><span>your best work.</span></h1>
+              <p className="welcome-description">
+              Bring your tasks, deadlines, and daily focus into one clear workspace. Choose what matters, take the next step, and see your progress build.
             </p>
             <div className="welcome-actions">
-              <Link className="primary-button" to="/register">Start planning for free <FiArrowRight aria-hidden="true" /></Link>
-              <Link className="landing-text-link" to="/login">I already have an account</Link>
+              <Link className="primary-button" to="/register">Build your first plan <FiArrowRight aria-hidden="true" /></Link>
+              <Link className="landing-text-link" to="/login">Welcome back? Sign in</Link>
             </div>
-            <div className="landing-benefits"><span><FiCheckCircle aria-hidden="true" /> Easy to get started</span><span><FiCheckCircle aria-hidden="true" /> Your work, clearly organized</span></div>
+            <div className="landing-benefits"><span><FiCheckCircle aria-hidden="true" /> A focused plan for today</span><span><FiCheckCircle aria-hidden="true" /> Progress you can see</span></div>
           </div>
 
           <div className="landing-visual">
             <div className="landing-visual-orb landing-visual-orb-one" />
             <div className="landing-visual-orb landing-visual-orb-two" />
             <div className="hero-preview" role="group" aria-label="Example task dashboard">
-              <div className="preview-topline"><span>MY WORKSPACE</span><span className="preview-live-dot">YOUR DAY AT A GLANCE</span></div>
+              <div className="preview-topline"><span>MY WORKSPACE</span><span className="preview-live-dot">YOUR DAY, IN FOCUS</span></div>
               <div className="preview-heading">
                 <span className="preview-icon"><FiCheckSquare aria-hidden="true" /></span>
                 <div>
-                  <strong>Today’s focus</strong>
-                  <span>Tuesday · Keep your momentum</span>
+                  <strong>Today’s priorities</strong>
+                  <span>Plan clearly. Move steadily.</span>
                 </div>
                 <span className="preview-count">2 / 5</span>
               </div>
               <div className="preview-progress-label"><span>Daily progress</span><strong>40%</strong></div>
               <div className="preview-progress"><span /></div>
-              <div className="preview-task is-complete"><span className="preview-check">✓</span><span>Plan the week</span><small>DONE</small></div>
-              <div className="preview-task is-complete"><span className="preview-check">✓</span><span>Review priorities</span><small>DONE</small></div>
-              <div className="preview-task"><span className="preview-check" /><span>Finish the important work</span><small className="preview-due">DUE TODAY</small></div>
-              <div className="preview-bottom"><span><i /> 2 tasks completed</span><span>Keep it going <FiArrowRight aria-hidden="true" /></span></div>
+              <div className="preview-task is-complete"><span className="preview-check">✓</span><span>Choose today’s priority</span><small>DONE</small></div>
+              <div className="preview-task is-complete"><span className="preview-check">✓</span><span>Set a realistic schedule</span><small>DONE</small></div>
+              <div className="preview-task"><span className="preview-check" /><span>Make progress on the big task</span><small className="preview-due">UP NEXT</small></div>
+              <div className="preview-bottom"><span><i /> 2 priorities complete</span><span>One step at a time <FiArrowRight aria-hidden="true" /></span></div>
             </div>
             <div className="landing-float-card"><span className="landing-float-icon"><FiTrendingUp aria-hidden="true" /></span><span><strong>Making progress</strong><small>Every task counts</small></span><FiCheckCircle aria-hidden="true" /></div>
           </div>
@@ -564,54 +570,54 @@ function HomePage({ theme, onToggleTheme }) {
 
         <section className="features-section" id="features">
           <div className="features-intro">
-            <p className="eyebrow">BUILT FOR YOUR EVERYDAY</p>
-            <h2>Everything in one place</h2>
-            <p>Simple tools that help you move from planning to done.</p>
+            <p className="eyebrow">YOUR DAY, MADE CLEARER</p>
+            <h2>From scattered to steady</h2>
+            <p>Keep the details organized and your attention on the work that matters—one manageable step at a time.</p>
           </div>
 
           <div className="features-grid landing-features-grid">
             <article className="feature-card">
               <span className="feature-icon"><FiList aria-hidden="true" /></span>
-              <h3>Organize tasks</h3>
-              <p>Keep your daily activities organized in one place.</p>
+              <h3>Bring it all together</h3>
+              <p>Collect your to-dos in one workspace that is easy to review and update.</p>
             </article>
 
             <article className="feature-card">
               <span className="feature-icon"><FiFlag aria-hidden="true" /></span>
-              <h3>Set priorities</h3>
-              <p>Identify which tasks need your attention first.</p>
+              <h3>Choose what matters</h3>
+              <p>Give your most important work a clear place at the top of the list.</p>
             </article>
 
             <article className="feature-card">
               <span className="feature-icon"><FiCalendar aria-hidden="true" /></span>
-              <h3>Stay ahead of deadlines</h3>
-              <p>Add due dates so upcoming work stays on your radar.</p>
+              <h3>Keep deadlines in view</h3>
+              <p>Know what is due today and make space for what is coming next.</p>
             </article>
 
             <article className="feature-card">
               <span className="feature-icon"><FiBarChart2 aria-hidden="true" /></span>
-              <h3>See your progress</h3>
-              <p>Get a clear snapshot of completed work and what still needs attention.</p>
+              <h3>Make progress visible</h3>
+              <p>Recognize completed work and choose a useful next step.</p>
             </article>
 
             <article className="feature-card">
               <span className="feature-icon"><FiEdit3 aria-hidden="true" /></span>
-              <h3>Adapt as plans change</h3>
-              <p>Edit task details, update status, or remove tasks when priorities shift.</p>
+              <h3>Adjust as life changes</h3>
+              <p>Update your plan when priorities shift, without losing the bigger picture.</p>
             </article>
 
             <article className="feature-card">
               <span className="feature-icon"><FiClock aria-hidden="true" /></span>
-              <h3>Know what’s next</h3>
-              <p>Review tasks due today and see upcoming deadlines from your dashboard.</p>
+              <h3>Make time to focus</h3>
+              <p>Use a simple focus timer to give one task your attention at a time.</p>
             </article>
 
           </div>
         </section>
 
         <section className="landing-bottom-cta">
-          <div><p className="eyebrow">START WITH ONE TASK</p><h2>A little structure can change your whole day.</h2></div>
-          <Link className="primary-button" to="/register">Create your account <FiArrowRight aria-hidden="true" /></Link>
+          <div><p className="eyebrow">START SMALL. BUILD MOMENTUM.</p><h2>Give your next great idea a clear first step.</h2></div>
+          <Link className="primary-button" to="/register">Get started <FiArrowRight aria-hidden="true" /></Link>
         </section>
       </main>
 
