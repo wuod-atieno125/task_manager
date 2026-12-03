@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FiAlertCircle, FiArrowLeft, FiArrowRight, FiBell, FiCalendar, FiCheck, FiCheckCircle, FiClock, FiHome } from 'react-icons/fi'
+import { FiAlertCircle, FiArrowRight, FiBell, FiCalendar, FiCheck, FiCheckCircle, FiClock, FiHome } from 'react-icons/fi'
 import { useAuth } from '../context/useAuth.js'
 import { completeTask, getTasks } from '../services/taskService.js'
 import { recordTaskCompletion } from '../services/focusHistory.js'
+import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
 
 function getNairobiDateKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -91,14 +92,14 @@ function RemindersPage() {
   ]
 
   return (
-    <main className="reminders-page">
+    <main className="reminders-page workspace-page-layout">
+      <WorkspaceSidebar />
       <div className="reminders-shell">
         <header className="reminders-header">
-          <Link className="reminders-back-link" to="/" aria-label="Back home"><FiArrowLeft aria-hidden="true" /><span>Home</span></Link>
           <div className="reminders-header-icon"><FiBell aria-hidden="true" /></div>
-          <p className="reminders-eyebrow">STAY ON TOP OF YOUR TASKS</p>
+          <p className="reminders-eyebrow">DEADLINES AND FOLLOW-UPS</p>
           <h1>Reminders</h1>
-          <p className="reminders-intro">See what needs your attention today and what’s coming up.</p>
+          <p className="reminders-intro">A focused view of deadlines that need attention now and the work arriving next.</p>
           <div className="reminders-header-links">
             <Link to="/dashboard"><FiHome aria-hidden="true" /> Dashboard</Link>
             <Link to="/tasks"><FiArrowRight aria-hidden="true" /> All tasks</Link>
@@ -129,7 +130,7 @@ function RemindersPage() {
           {loading ? (
             <p className="reminders-state" role="status">Loading task reminders…</p>
           ) : !error && filteredTasks.length === 0 ? (
-            <div className="reminders-empty"><span><FiCheckCircle aria-hidden="true" /></span><h3>{activeFilter === 'all' ? 'You’re all caught up' : 'No tasks in this view'}</h3><p>{activeFilter === 'all' ? 'There are no overdue or upcoming tasks right now.' : 'Try another filter or enjoy the extra breathing room.'}</p><Link to="/tasks">Open My Tasks <FiArrowRight aria-hidden="true" /></Link></div>
+            <div className="reminders-empty"><span><FiCheckCircle aria-hidden="true" /></span><h3>{activeFilter === 'all' ? 'No active reminders' : 'No matching tasks'}</h3><p>{activeFilter === 'all' ? 'There are no overdue, due-today, or upcoming tasks requiring attention.' : 'No tasks match this reminder category. Select another filter or review your task list.'}</p><Link to="/tasks">Review tasks <FiArrowRight aria-hidden="true" /></Link></div>
           ) : !error ? (
             <ul className="reminders-task-list">
               {filteredTasks.map((task) => {

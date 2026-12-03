@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FiArrowUpRight, FiCalendar, FiChevronLeft, FiChevronRight, FiClock } from 'react-icons/fi'
 import { getTasks } from '../services/taskService.js'
+import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
 
 function toDateKey(date) {
   const year = date.getFullYear()
@@ -80,14 +81,15 @@ function CalendarPage() {
   }
 
   return (
-    <main className="calendar-page">
+    <main className="calendar-page workspace-page-layout">
+      <WorkspaceSidebar />
       <div className="calendar-shell">
         <header className="calendar-page-heading">
           <div className="calendar-page-icon"><FiCalendar aria-hidden="true" /></div>
           <div>
             <p className="calendar-eyebrow">YOUR SCHEDULE</p>
             <h1>Calendar</h1>
-            <p className="calendar-intro">See your tasks and deadlines by day.</p>
+            <p className="calendar-intro">Map your deadlines across the month and open any day to plan the details.</p>
           </div>
           <Link className="calendar-tasks-link" to="/tasks">All tasks <FiArrowUpRight aria-hidden="true" /></Link>
         </header>
@@ -164,7 +166,7 @@ function CalendarPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="calendar-empty">Nothing scheduled for this day.</p>
+                <p className="calendar-empty">No tasks are scheduled for this date.</p>
               )}
               <Link className="calendar-agenda-link" to="/tasks">Plan a task <FiArrowUpRight aria-hidden="true" /></Link>
             </aside>

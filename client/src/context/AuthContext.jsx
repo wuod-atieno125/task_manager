@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { apiRequest } from '../services/api.js'
 import { AuthContext } from './authContext.js'
 
@@ -21,13 +21,13 @@ function AuthProvider({ children }) {
     checkSession()
   }, [])
 
-  async function logout() {
+  const logout = useCallback(async () => {
     await apiRequest('/auth/logout', {
       method: 'POST',
     })
 
     setUser(null)
-  }
+  }, [])
 
   return (
     <AuthContext.Provider value={{ user, setUser, loading, logout }}>

@@ -1,5 +1,9 @@
 
-const API_BASE_URL = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api`;
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL
+if (import.meta.env.PROD && !configuredApiBaseUrl) {
+  throw new Error('VITE_API_BASE_URL is required in production.')
+}
+const API_BASE_URL = `${configuredApiBaseUrl || 'http://localhost:5000'}/api`;
 
 async function apiRequest(endpoint, options = {}) {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {

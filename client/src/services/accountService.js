@@ -16,8 +16,8 @@ async function updatePassword(passwords) {
 }
 
 async function deleteAccount(currentPassword) {
-  return apiRequest('/auth/account', {
-    method: 'DELETE',
+  return apiRequest('/auth/account/delete', {
+    method: 'POST',
     body: JSON.stringify({ currentPassword }),
   })
 }

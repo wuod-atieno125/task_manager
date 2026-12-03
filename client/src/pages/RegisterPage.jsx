@@ -4,6 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { FiEye, FiEyeOff } from 'react-icons/fi'
 import { apiRequest } from '../services/api.js'
 import { useAuth } from '../context/useAuth.js'
+import { isStrongPassword, passwordPolicyMessage } from '../services/passwordPolicy.js'
+import appLogo from '../Images/logo.jpeg'
 
 function RegisterPage() {
   const navigate = useNavigate()
@@ -29,6 +31,10 @@ function RegisterPage() {
 
     if (password !== confirmPassword) {
       setError('Passwords do not match.')
+      return
+    }
+    if (!isStrongPassword(password)) {
+      setError(passwordPolicyMessage)
       return
     }
 
@@ -58,13 +64,13 @@ function RegisterPage() {
   return (
     <main className="auth-page register-page">
       <div className="auth-shell">
-      <Link className="auth-brand" to="/" aria-label="Wuod Atieno home"><span className="brand-mark" aria-hidden="true">W</span><span>Wuod Atieno</span></Link>
+      <Link className="auth-brand" to="/" aria-label="Daily Task Manager home"><img className="app-brand-logo" src={appLogo} alt="" /><span>Daily Task Manager</span></Link>
       <div className="auth-layout">
       <aside className="auth-aside" aria-label="About your workspace">
         <div className="auth-aside-copy">
           <p className="auth-aside-kicker">A FRESH START</p>
           <h2>Bring your plans into focus.</h2>
-          <p>Gather your priorities, track what’s next, and make progress one task at a time.</p>
+          <p>Create a calmer way to organize your work, protect your focus, and make meaningful progress each day.</p>
           <div className="auth-aside-note"><span aria-hidden="true">✓</span> Your next chapter starts here</div>
         </div>
         <span className="auth-aside-orbit auth-aside-orbit-one" aria-hidden="true" />
@@ -73,7 +79,7 @@ function RegisterPage() {
       <section className="auth-card">
         <p className="auth-card-kicker">A FRESH START</p>
         <h1>Create an account</h1>
-        <p className="auth-card-intro">Create your account to bring your plans and priorities together.</p>
+        <p className="auth-card-intro">Bring your plans and priorities together in a workspace designed for steady progress.</p>
 
         <form onSubmit={handleSubmit}>
           <label htmlFor="name">Full name</label>
@@ -109,6 +115,8 @@ function RegisterPage() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="new-password"
+              minLength={6}
+              maxLength={72}
               required
             />
 
@@ -132,6 +140,8 @@ function RegisterPage() {
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
               autoComplete="new-password"
+              minLength={6}
+              maxLength={72}
               required
             />
 
