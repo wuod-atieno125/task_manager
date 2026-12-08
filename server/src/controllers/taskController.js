@@ -2,6 +2,16 @@
 const taskServices = require('../services/taskServices');
 const asyncHandler = require('../utils/asyncHandler');
 
+function getTaskId(value) {
+  const taskId = Number(value);
+  if (!Number.isInteger(taskId) || taskId < 1) {
+    const error = new Error('Invalid task ID.');
+    error.statusCode = 400;
+    throw error;
+  }
+  return taskId;
+}
+
 //create a new task
 async function createTask(req,res,next){
 
@@ -49,7 +59,7 @@ const getTasksByUser = async (req,res,next)=>{
 const getTaskById = async (req,res,next)=>{
   try{
     const userId = req.session.userId;
-    const taskId = Number(req.params.id);
+    const taskId = getTaskId(req.params.id);
 
     const task = await taskServices.getTaskById(userId,taskId);
 
@@ -75,7 +85,7 @@ const getTaskById = async (req,res,next)=>{
 const updateTask = async (req,res,next)=>{
   try{
     const userId = req.session.userId;
-    const taskId = Number(req.params.id);
+    const taskId = getTaskId(req.params.id);
 
     const updatedTask = await taskServices.updateTask(userId,taskId,req.body);
 
@@ -94,7 +104,7 @@ const updateTask = async (req,res,next)=>{
 const deleteTask = async (req,res,next)=>{
   try{
     const userId = req.session.userId;
-    const taskId = Number(req.params.id);
+    const taskId = getTaskId(req.params.id);
 
     await taskServices.deleteTask(userId,taskId);
 
@@ -112,7 +122,7 @@ const deleteTask = async (req,res,next)=>{
 const completedTask = async (req,res,next)=>{
   try{
     const userId = req.session.userId;
-    const taskId = Number(req.params.id);
+    const taskId = getTaskId(req.params.id);
 
     await taskServices.completedTask(userId,taskId);
 

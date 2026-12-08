@@ -9,10 +9,14 @@ const pool = new Pool({
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
 
-  // Require an encrypted connection to PostgreSQL
-  ssl: {
-    rejectUnauthorized: false,
-  },
+  ssl: process.env.DB_SSL_CA
+    ? {
+        rejectUnauthorized: true,
+        ca: process.env.DB_SSL_CA,
+      }
+    : process.env.NODE_ENV === 'production'
+      ? { rejectUnauthorized: true }
+      : false,
 });
 
 pool.on('error', (error) => {

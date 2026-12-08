@@ -3,6 +3,24 @@ const bycript = require('bcrypt');
 
 const userRepository = require('../repositories/userRepository');
 
+function validatePassword(password) {
+  if (typeof password !== 'string') {
+    throw accountError('Password is required.', 400);
+  }
+  if (
+    password.length < 6 ||
+    password.length > 72 ||
+    !/[A-Za-z]/.test(password) ||
+    !/\d/.test(password) ||
+    !/[^A-Za-z0-9\s]/.test(password)
+  ) {
+    throw accountError(
+      'Password must be 6-72 characters and include letters, digits, and special characters.',
+      400
+    );
+  }
+}
+
 async function registerUser(userData = {}) {
   const { name, email, password } = userData;
 
@@ -44,6 +62,7 @@ async function registerUser(userData = {}) {
     error.statusCode = 400;
     throw error;
   }
+  validatePassword(password);
 
   // Prevent duplicate accounts
   const existingUser =
@@ -60,13 +79,18 @@ async function registerUser(userData = {}) {
   // Hash the password before storing it
   const passwordHash = await bycript.hash(password, 12);
 
-  const newUser = await userRepository.createUser({
-    name: normalName,
-    email: normalEmail,
-    passwordHash,
-  });
-
-  return newUser;
+  try {
+    return await userRepository.createUser({
+      name: normalName,
+      email: normalEmail,
+      passwordHash,
+    });
+  } catch (error) {
+    if (error.code === '23505') {
+      throw accountError('User with this email already exists.', 400);
+    }
+    throw error;
+  }
 }
 
 async function loginUser({email, password}){
@@ -167,9 +191,7 @@ async function updatePassword(userId, { currentPassword, newPassword } = {}, cur
   if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
     throw accountError('Current and new passwords are required.', 400);
   }
-  if (newPassword.length < 8 || newPassword.length > 72) {
-    throw accountError('New password must be between 8 and 72 characters.', 400);
-  }
+  validatePassword(newPassword);
   const user = await userRepository.findUserCredentialsById(userId);
   if (!user || !(await bycript.compare(currentPassword, user.password_hash))) {
     throw accountError('Current password is incorrect.', 401);

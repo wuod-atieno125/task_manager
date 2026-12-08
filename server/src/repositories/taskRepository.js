@@ -79,8 +79,9 @@ async function updateTask(userId, taskId, {
             description = $4,
             due_date = $5,
             priority = $6,
-            status = COALESCE($7, status)
-        WHERE user_id = $1 AND id = $2
+            status = COALESCE($7, status),
+            updated_at = now()
+        WHERE user_id = $1 AND id = $2 AND status <> 'completed'
         RETURNING *
     `;
 
@@ -110,8 +111,10 @@ async function deleteTask(userId, taskId) {
 async function completeTask(userId, taskId) {
   const query = `
         UPDATE tasks
-        SET status = 'completed'
-        WHERE user_id = $1 AND id = $2
+        SET status = 'completed',
+            completed_at = now(),
+            updated_at = now()
+        WHERE user_id = $1 AND id = $2 AND status <> 'completed'
         RETURNING *
     `;
 

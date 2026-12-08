@@ -8,24 +8,38 @@ const register = asyncHandler(async (req, res) => {
 
   const user = await authServices.registerUser(req.body);
 
-  req.session.userId = user.id;
-
-  res.status(201).json({
-    status: 'success',
-    message: 'Registration successful.',
-    data: { user },
+  req.session.regenerate((error) => {
+    if (error) {
+      return res.status(500).json({
+        status: 'error',
+        message: 'Registration succeeded, but the session could not be created.',
+      });
+    }
+    req.session.userId = user.id;
+    return res.status(201).json({
+      status: 'success',
+      message: 'Registration successful.',
+      data: { user },
+    });
   });
 });
 
 const login = asyncHandler(async (req, res) => {
   const user = await authServices.loginUser(req.body);
 
-  req.session.userId = user.id;
-
-  res.status(200).json({
-    status: 'success',
-    message: 'Login successful.',
-    data: { user },
+  req.session.regenerate((error) => {
+    if (error) {
+      return res.status(500).json({
+        status: 'error',
+        message: 'Login succeeded, but the session could not be created.',
+      });
+    }
+    req.session.userId = user.id;
+    return res.status(200).json({
+      status: 'success',
+      message: 'Login successful.',
+      data: { user },
+    });
   });
 });
 
@@ -82,6 +96,14 @@ const deleteAccount = asyncHandler(async (req, res) => {
   });
 });
 
+const extendSession = asyncHandler(async (req, res) => {
+  req.session.touch();
+  res.status(200).json({
+    status: 'success',
+    data: { expiresIn: 10 * 60 * 1000 },
+  });
+});
+
 module.exports = {
   register,
   login,
@@ -89,5 +111,6 @@ module.exports = {
   getCurrentUser,
   updateProfile,
   updatePassword,
-  deleteAccount
+  deleteAccount,
+  extendSession
 };

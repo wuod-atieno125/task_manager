@@ -5449,7 +5449,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline
 .app-watermark {
   z-index: 9999;
   width: min(92vw, 880px);
-  opacity: 0.06;
+  opacity: 0.085;
   mix-blend-mode: screen;
   filter: saturate(0.8);
   pointer-events: none;
@@ -5458,10 +5458,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline
 @media (max-width: 760px) {
   .site-layout {
     background-attachment: scroll !important;
-    background-position: center top !important;
+    background-position: center center !important;
   }
 
-  .app-watermark { opacity: 0.045; }
+  .app-watermark { opacity: 0.065; }
 }
 
 .landing-page {
