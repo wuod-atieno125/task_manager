@@ -4,7 +4,6 @@ import { Routes, Route, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import HomePage from './pages/HomePage.jsx'
-import DashboardPage from './pages/DashboardPage';
 import RegisterPage from './pages/RegisterPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import TasksPage from './pages/TasksPage.jsx'
@@ -66,7 +65,7 @@ function App() {
               <Route path="/calendar" element={<CalendarPage />} />
               <Route path="/reminders" element={<RemindersPage />} />
               <Route path="/account" element={<AccountPage />} />
-              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/dashboard" element={<HomePage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
