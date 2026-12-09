@@ -41,6 +41,8 @@ const getTasksByUser = async (req,res,next)=>{
       search: req.query.search,
       status: req.query.status,
       priority: req.query.priority,
+      sort: req.query.sort,
+      dir: req.query.dir,
     };
 
     const tasks = await taskServices.getTasksByUser(userId, filters);
@@ -135,6 +137,22 @@ const completedTask = async (req,res,next)=>{
   }
 };
 
+const reopenTask = async (req,res,next) => {
+  try {
+    const taskId = getTaskId(req.params.id);
+    const task = await taskServices.reopenTask(req.session.userId, taskId);
+    res.status(200).json({ status:'success', data:task });
+  } catch (error) { next(error); }
+};
+
+const restoreTask = async (req,res,next) => {
+  try {
+    const taskId = getTaskId(req.params.id);
+    const task = await taskServices.restoreTask(req.session.userId, taskId);
+    res.status(200).json({ status:'success', data:task });
+  } catch (error) { next(error); }
+};
+
 module.exports = {
   createTask,
   getTasksByUser,
@@ -142,4 +160,6 @@ module.exports = {
   updateTask,
   deleteTask,
   completedTask,
+  reopenTask,
+  restoreTask,
 };

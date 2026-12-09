@@ -7,15 +7,33 @@ async function createTask({
   description,
   dueDate,
   priority,
+  dueAt,
+  estimateMinutes,
+  amountCents,
+  currency,
+  category,
+  notes,
 }){
-  const query = ' insert into tasks ( user_id, title, description, due_date, priority) values ($1, $2, $3, $4, $5) returning *';
+  const query = `
+    INSERT INTO tasks (
+      user_id,title,description,due_date,priority,due_at,estimate_minutes,
+      amount_cents,currency,category,notes
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+    RETURNING *
+  `;
 
   const values = [
     userId, 
     title,
     description || null,
     dueDate || null,
-    priority || 'medium'
+    priority || 'medium',
+    dueAt || null,
+    estimateMinutes || null,
+    amountCents ?? 0,
+    currency || 'KES',
+    category || null,
+    notes || null,
   ];
 
   const {rows} = await pool.query(query,values);
@@ -25,14 +43,15 @@ async function createTask({
 
 
 async function findTaskByUser(userId, filters = {}) {
-  const { search, status, priority } = filters;
+  const { search, status, priority, sort = 'created_at', dir = 'desc' } = filters;
 
-  const conditions = ['user_id = $1'];
+  const conditions = ['user_id = $1', 'deleted_at IS NULL'];
   const values = [userId];
 
   if (search) {
-    values.push(`%${search}%`);
-    conditions.push(`title ILIKE $${values.length}`);
+    const escaped = String(search).replace(/[\\%_]/g, (match) => `\\${match}`);
+    values.push(`%${escaped}%`);
+    conditions.push(`(title ILIKE $${values.length} ESCAPE '\\' OR COALESCE(description,'') ILIKE $${values.length} ESCAPE '\\' OR COALESCE(notes,'') ILIKE $${values.length} ESCAPE '\\')`);
   }
 
   if (status) {
@@ -45,11 +64,19 @@ async function findTaskByUser(userId, filters = {}) {
     conditions.push(`priority = $${values.length}`);
   }
 
+  const sortColumns = {
+    due_date: 'due_date',
+    priority: `CASE priority WHEN 'high' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END`,
+    created_at: 'created_at',
+  };
+  const sortColumn = sortColumns[sort] || sortColumns.created_at;
+  const direction = String(dir).toLowerCase() === 'asc' ? 'ASC' : 'DESC';
+
   const query = `
         SELECT *
         FROM tasks
         WHERE ${conditions.join(' AND ')}
-        ORDER BY created_at DESC
+        ORDER BY ${sortColumn} ${direction} NULLS LAST, id ${direction}
     `;
 
   const { rows } = await pool.query(query, values);
@@ -59,7 +86,7 @@ async function findTaskByUser(userId, filters = {}) {
 
 
 async function findTaskById(userId,taskId){
-  const query = 'select * from tasks where user_id = $1 and id = $2';
+  const query = 'select * from tasks where user_id = $1 and id = $2 and deleted_at IS NULL';
 
   const {rows} = await pool.query(query,[userId, taskId]);
 
@@ -73,6 +100,12 @@ async function updateTask(userId, taskId, {
   dueDate,
   priority,
   status,
+  dueAt,
+  estimateMinutes,
+  amountCents,
+  currency,
+  category,
+  notes,
 }) {
   const query = `
         UPDATE tasks SET title = $3,
@@ -80,8 +113,14 @@ async function updateTask(userId, taskId, {
             due_date = $5,
             priority = $6,
             status = COALESCE($7, status),
+            due_at = $8,
+            estimate_minutes = $9,
+            amount_cents = $10,
+            currency = $11,
+            category = $12,
+            notes = $13,
             updated_at = now()
-        WHERE user_id = $1 AND id = $2 AND status <> 'completed'
+        WHERE user_id = $1 AND id = $2 AND status <> 'completed' AND deleted_at IS NULL
         RETURNING *
     `;
 
@@ -93,6 +132,12 @@ async function updateTask(userId, taskId, {
     dueDate || null,
     priority,
     status || null,
+    dueAt,
+    estimateMinutes,
+    amountCents,
+    currency,
+    category,
+    notes,
   ];
 
   const { rows } = await pool.query(query, values);
@@ -101,7 +146,11 @@ async function updateTask(userId, taskId, {
 
 // Delete a task belonging to a specific user
 async function deleteTask(userId, taskId) {
-  const query = `DELETE FROM tasks WHERE user_id = $1 AND id = $2 RETURNING *`;
+  const query = `
+    UPDATE tasks SET deleted_at=now(), updated_at=now()
+    WHERE user_id=$1 AND id=$2 AND deleted_at IS NULL
+    RETURNING *
+  `;
 
   const { rows } = await pool.query(query, [userId, taskId]);
   return rows[0] || null;
@@ -114,11 +163,29 @@ async function completeTask(userId, taskId) {
         SET status = 'completed',
             completed_at = now(),
             updated_at = now()
-        WHERE user_id = $1 AND id = $2 AND status <> 'completed'
+        WHERE user_id = $1 AND id = $2 AND status <> 'completed' AND deleted_at IS NULL
         RETURNING *
     `;
 
   const { rows } = await pool.query(query, [userId, taskId]);
+  return rows[0] || null;
+}
+
+async function reopenTask(userId, taskId) {
+  const { rows } = await pool.query(`
+  UPDATE tasks SET status='pending', completed_at=NULL, updated_at=now()
+  WHERE user_id=$1 AND id=$2 AND status='completed' AND deleted_at IS NULL
+  RETURNING *
+  `, [userId, taskId]);
+  return rows[0] || null;
+}
+
+async function restoreTask(userId, taskId) {
+  const { rows } = await pool.query(`
+  UPDATE tasks SET deleted_at=NULL, updated_at=now()
+  WHERE user_id=$1 AND id=$2 AND deleted_at IS NOT NULL
+  RETURNING *
+  `, [userId, taskId]);
   return rows[0] || null;
 }
 // Retrieve dashboard statistics and task lists for one user
@@ -142,7 +209,7 @@ async function getDashboardData(userId, today) {
           AND due_date::date = $2::date
       ))::int AS due_today
     FROM tasks
-    WHERE user_id = $1
+    WHERE user_id = $1 AND deleted_at IS NULL
   `;
 
   const dueTodayQuery = `
@@ -150,6 +217,7 @@ async function getDashboardData(userId, today) {
     FROM tasks
     WHERE user_id = $1
       AND status = 'pending'
+      AND deleted_at IS NULL
       AND due_date::date = $2::date
     ORDER BY due_date ASC
   `;
@@ -159,6 +227,7 @@ async function getDashboardData(userId, today) {
     FROM tasks
     WHERE user_id = $1
       AND status = 'pending'
+      AND deleted_at IS NULL
       AND due_date::date > $2::date
     ORDER BY due_date ASC
     LIMIT 5
@@ -184,5 +253,7 @@ module.exports = {
   updateTask,
   deleteTask,
   completeTask,
+  reopenTask,
+  restoreTask,
   getDashboardData
 };

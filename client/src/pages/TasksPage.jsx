@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react'
-import { FiUser } from 'react-icons/fi'
+import { FiCalendar, FiDollarSign, FiLayers, FiPlus, FiRepeat, FiUser } from 'react-icons/fi'
 import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
 import { useAuth } from '../context/useAuth.js'
 import { recordTaskCompletion } from '../services/focusHistory.js'
@@ -9,7 +9,14 @@ import {
   createTask,
   completeTask,
   deleteTask,
-  updateTask
+  updateTask,
+  reopenTask,
+  parseTaskCapture,
+  getCashDue,
+  createRecurringTask,
+  applyTaskTemplate,
+  markTaskPaid,
+  setTaskTags,
 } from '../services/taskService.js'
 
 function getLocalDateString() {
@@ -57,6 +64,13 @@ function TasksPage() {
   const [description, setDescription] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [priority, setPriority] = useState('medium')
+  const [dueAt, setDueAt] = useState('')
+  const [estimateMinutes, setEstimateMinutes] = useState('')
+  const [amountCents, setAmountCents] = useState('')
+  const [currency, setCurrency] = useState('KES')
+  const [category, setCategory] = useState('')
+  const [notes, setNotes] = useState('')
+  const [tags, setTags] = useState('')
   const [creating, setCreating] = useState(false)
   const [formError, setFormError] = useState('')
   const [formSuccess, setFormSuccess] = useState('')
@@ -67,6 +81,20 @@ function TasksPage() {
   const [statusFilter, setStatusFilter] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('')
   const [dateFilter, setDateFilter] = useState('')
+  const [sort, setSort] = useState('created_at')
+  const [sortDirection, setSortDirection] = useState('desc')
+  const [captureText, setCaptureText] = useState('')
+  const [capturePreview, setCapturePreview] = useState(null)
+  const [captureError, setCaptureError] = useState('')
+  const [captureBusy, setCaptureBusy] = useState(false)
+  const [productivityBusy, setProductivityBusy] = useState(false)
+  const [cashSummary, setCashSummary] = useState(null)
+  const [templateId, setTemplateId] = useState('semester')
+  const [templateAnchor, setTemplateAnchor] = useState(() => getLocalDateString())
+  const [recurrenceTitle, setRecurrenceTitle] = useState('')
+  const [recurrenceFrequency, setRecurrenceFrequency] = useState('weekly')
+  const [productivityError, setProductivityError] = useState('')
+  const [productivitySuccess, setProductivitySuccess] = useState('')
 
   const [tasks, setTasks] = useState([])
   const [tasksLoading, setTasksLoading] = useState(true)
@@ -74,6 +102,7 @@ function TasksPage() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleteError, setDeleteError] = useState('')
   const [deletingTask, setDeletingTask] = useState(false)
+  const [undoTaskId, setUndoTaskId] = useState(null)
 
   const visibleTasks = dateFilter
     ? tasks.filter((task) => String(task.due_date || '').slice(0, 10) === dateFilter)
@@ -92,6 +121,8 @@ function TasksPage() {
           search,
           status: statusFilter,
           priority: priorityFilter,
+          sort,
+          dir: sortDirection,
         })
 
         setTasks(data)
@@ -103,7 +134,7 @@ function TasksPage() {
     }
 
     loadTasks()
-  }, [user, loading, search, statusFilter, priorityFilter])
+  }, [user, loading, search, statusFilter, priorityFilter, sort, sortDirection])
 
   useEffect(() => {
     if (!deleteTarget || deletingTask) return
@@ -118,6 +149,120 @@ function TasksPage() {
     window.addEventListener('keydown', handleDialogKeyDown)
     return () => window.removeEventListener('keydown', handleDialogKeyDown)
   }, [deleteTarget, deletingTask])
+
+  useEffect(() => {
+    function handleQuickCaptureShortcut(event) {
+      if (event.key.toLowerCase() === 'q' && !event.ctrlKey && !event.metaKey && !event.altKey &&
+        !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) {
+        event.preventDefault()
+        document.getElementById('quick-capture-input')?.focus()
+      }
+    }
+    window.addEventListener('keydown', handleQuickCaptureShortcut)
+    return () => window.removeEventListener('keydown', handleQuickCaptureShortcut)
+  }, [])
+
+  async function handleParseCapture(event) {
+    event.preventDefault()
+    setCaptureBusy(true)
+    setCaptureError('')
+    try {
+      const preview = await parseTaskCapture(captureText)
+      setCapturePreview(preview)
+    } catch (err) {
+      setCaptureError(err.message || 'Could not interpret this task.')
+    } finally {
+      setCaptureBusy(false)
+    }
+  }
+
+  async function handleSaveCapture() {
+    if (!capturePreview?.title) return
+    setCaptureBusy(true)
+    setCaptureError('')
+    try {
+      const dueDate = capturePreview.dueAt
+        ? String(capturePreview.dueAt).slice(0, 10)
+        : getLocalDateString()
+      const created = await createTask({
+        title: capturePreview.title,
+        description: '',
+        dueDate,
+        priority: capturePreview.priority || 'medium',
+        estimateMinutes: capturePreview.estimate || undefined,
+      })
+      setTasks((current) => [created, ...current])
+      setCaptureText('')
+      setCapturePreview(null)
+    } catch (err) {
+      setCaptureError(err.message || 'Could not save this task.')
+    } finally {
+      setCaptureBusy(false)
+    }
+  }
+
+  async function handleLoadCashSummary() {
+    setProductivityBusy(true)
+    setProductivityError('')
+    try {
+      setCashSummary(await getCashDue('month'))
+    } catch (err) {
+      setProductivityError(err.message || 'Could not load cash obligations.')
+    } finally {
+      setProductivityBusy(false)
+    }
+  }
+
+  async function handleMarkTaskPaid(taskId) {
+    setProductivityBusy(true)
+    setProductivityError('')
+    try {
+      await markTaskPaid(taskId)
+      setCashSummary(await getCashDue('month'))
+    } catch (err) {
+      setProductivityError(err.message || 'Could not update this payment.')
+    } finally {
+      setProductivityBusy(false)
+    }
+  }
+
+  async function handleApplyTemplate(event) {
+    event.preventDefault()
+    setProductivityBusy(true)
+    setProductivityError('')
+    setProductivitySuccess('')
+    try {
+      const created = await applyTaskTemplate(templateId, templateAnchor)
+      setTasks((current) => [...created, ...current])
+      setProductivitySuccess(`${created.length} template tasks added.`)
+    } catch (err) {
+      setProductivityError(err.message || 'Could not apply template.')
+    } finally {
+      setProductivityBusy(false)
+    }
+  }
+
+  async function handleCreateRecurrence(event) {
+    event.preventDefault()
+    if (!recurrenceTitle.trim()) return
+    setProductivityBusy(true)
+    setProductivityError('')
+    setProductivitySuccess('')
+    try {
+      await createRecurringTask({
+        title: recurrenceTitle.trim(),
+        frequency: recurrenceFrequency,
+        startDate: getLocalDateString(),
+        priority: 'medium',
+      })
+      setRecurrenceTitle('')
+      setProductivitySuccess('Recurring task rule created.')
+    } catch (err) {
+      setProductivityError(err.message || 'Could not create recurrence.')
+    } finally {
+      setProductivityBusy(false)
+    }
+  }
 
 
   async function handleCreateTask(event) {
@@ -154,15 +299,31 @@ function TasksPage() {
         description: description.trim(),
         dueDate,
         priority,
+        dueAt: dueAt || null,
+        estimateMinutes: estimateMinutes ? Number(estimateMinutes) : null,
+        amountCents: amountCents ? Math.round(Number(amountCents) * 100) : 0,
+        currency,
+        category: category.trim(),
+        notes: notes.trim(),
       }
 
       const newTask = await createTask(taskData)
+      if (tags.trim()) {
+        await setTaskTags(newTask.id, tags.split(',').map((tag) => tag.trim()).filter(Boolean))
+      }
 
       setTasks((currentTasks) => [newTask, ...currentTasks])
       setTitle('')
       setDescription('')
       setDueDate('')
       setPriority('medium')
+      setDueAt('')
+      setEstimateMinutes('')
+      setAmountCents('')
+      setCurrency('KES')
+      setCategory('')
+      setNotes('')
+      setTags('')
       setFormSuccess('Task created successfully.')
     } catch (err) {
       setFormError(err.message || 'Failed to create task.')
@@ -186,8 +347,23 @@ function TasksPage() {
             : task
         )
       )
+      setUndoTaskId(taskId)
+      window.setTimeout(() => setUndoTaskId((current) => current === taskId ? null : current), 10000)
     } catch (err) {
       setError(err.message || 'Failed to complete task.')
+    }
+  }
+
+  async function handleUndoTask(taskId) {
+    try {
+      const reopened = await reopenTask(taskId)
+      setTasks((currentTasks) => currentTasks.map((task) =>
+        task.id === taskId ? reopened : task
+      ))
+      setUndoTaskId(null)
+    } catch (err) {
+      setError(err.message || 'Failed to reopen task.')
+      setUndoTaskId(null)
     }
   }
 
@@ -312,13 +488,124 @@ function TasksPage() {
           <p className="task-heading-description">Record upcoming work, assign priorities, and maintain a clear view of deadlines and progress.</p>
         </header>
 
+        <section className="task-panel task-capture-panel" aria-labelledby="quick-capture-heading">
+          <form onSubmit={handleParseCapture}>
+            <div>
+              <p className="task-panel-eyebrow">QUICK CAPTURE · PRESS Q</p>
+              <h2 id="quick-capture-heading">Turn a sentence into a task</h2>
+            </div>
+            <input
+              id="quick-capture-input"
+              type="text"
+              value={captureText}
+              onChange={(event) => { setCaptureText(event.target.value); setCapturePreview(null) }}
+              placeholder="Pay KPLC Friday 5pm 30m high"
+            />
+            <button className="secondary-button" type="submit" disabled={!captureText.trim() || captureBusy}>
+              {captureBusy ? 'Reading...' : 'Preview'}
+            </button>
+          </form>
+          {captureError && <p className="form-error" role="alert">{captureError}</p>}
+          {capturePreview && (
+            <div className="task-capture-preview">
+              <div><strong>{capturePreview.title}</strong><span>{capturePreview.priority} priority</span></div>
+              {capturePreview.dueAt && <small>Due {new Date(capturePreview.dueAt).toLocaleString()}</small>}
+              {capturePreview.estimate && <small>{capturePreview.estimate} minute estimate</small>}
+              {capturePreview.ambiguities?.length > 0 && <p>{capturePreview.ambiguities.join(' · ')}</p>}
+              <button className="primary-button" type="button" onClick={handleSaveCapture} disabled={captureBusy}>Add task</button>
+            </div>
+          )}
+        </section>
+
+        <section className="task-panel task-productivity-panel" aria-labelledby="productivity-heading">
+          <div className="task-productivity-heading">
+            <p className="task-panel-eyebrow">PRODUCTIVITY</p>
+            <h2 id="productivity-heading">Plan ahead, with less effort</h2>
+            <p>Reuse a proven checklist, automate regular tasks, and keep payments visible alongside your work.</p>
+          </div>
+          {productivityError && <p className="form-error" role="alert">{productivityError}</p>}
+          {productivitySuccess && <p className="account-message account-success" role="status">{productivitySuccess}</p>}
+          <details className="task-productivity-disclosure">
+            <summary><span>Templates, recurring tasks, and payments</span><span className="task-disclosure-hint">Open planning tools</span></summary>
+            <div className="task-productivity-grid">
+            <article className="task-feature-card">
+              <span className="task-feature-icon"><FiLayers aria-hidden="true" /></span>
+              <p className="task-feature-kicker">READY-MADE CHECKLISTS</p>
+              <h3>Start with a template</h3>
+              <p>Choose a set of steps and schedule it from a date that works for you.</p>
+              <form onSubmit={handleApplyTemplate}>
+                <label htmlFor="template-id">Choose a template</label>
+                <select id="template-id" value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
+                  <option value="semester">Starting a semester</option>
+                  <option value="job_application">Job application</option>
+                  <option value="monthly_restock">Monthly restock</option>
+                  <option value="business_closing">Business closing routine</option>
+                  <option value="event_contributions">Event contributions</option>
+                </select>
+                <label htmlFor="template-anchor">Start date</label>
+                <input id="template-anchor" type="date" value={templateAnchor} onChange={(event) => setTemplateAnchor(event.target.value)} />
+                <button className="secondary-button" type="submit" disabled={productivityBusy}><FiCalendar aria-hidden="true" /> Apply template</button>
+              </form>
+            </article>
+
+            <article className="task-feature-card">
+              <span className="task-feature-icon"><FiRepeat aria-hidden="true" /></span>
+              <p className="task-feature-kicker">AUTOMATE YOUR ROUTINE</p>
+              <h3>Repeat a task</h3>
+              <p>Keep regular responsibilities on your schedule without recreating them each time.</p>
+              <form onSubmit={handleCreateRecurrence}>
+                <label htmlFor="recurrence-title">Task name</label>
+                <input id="recurrence-title" value={recurrenceTitle} onChange={(event) => setRecurrenceTitle(event.target.value)} maxLength={150} placeholder="e.g. Review my week" />
+                <label htmlFor="recurrence-frequency">Repeat</label>
+                <select id="recurrence-frequency" value={recurrenceFrequency} onChange={(event) => setRecurrenceFrequency(event.target.value)}>
+                  <option value="daily">Every day</option>
+                  <option value="weekly">Every week</option>
+                  <option value="monthly">Every month</option>
+                </select>
+                <button className="secondary-button" type="submit" disabled={productivityBusy || !recurrenceTitle.trim()}><FiRepeat aria-hidden="true" /> Create routine</button>
+              </form>
+            </article>
+
+            <article className="task-feature-card task-obligations-card">
+              <span className="task-feature-icon"><FiDollarSign aria-hidden="true" /></span>
+              <p className="task-feature-kicker">MONEY, WITH CONTEXT</p>
+              <h3>Cash obligations</h3>
+              <p>Review task-related payments and keep paid items accounted for.</p>
+              <button className="secondary-button" type="button" onClick={handleLoadCashSummary} disabled={productivityBusy}>
+                <FiDollarSign aria-hidden="true" /> {productivityBusy ? 'Loading…' : 'Review obligations'}
+              </button>
+              {cashSummary && (
+                <div className="task-cash-summary" aria-live="polite">
+                  <p>{cashSummary.items.length} tracked {cashSummary.items.length === 1 ? 'obligation' : 'obligations'}</p>
+                  {cashSummary.items.map((item) => (
+                    <div key={item.id}>
+                      <strong>{item.title}</strong>
+                      <span>{item.currency || 'KES'} {(Number(item.amount_cents || 0) / 100).toLocaleString()}</span>
+                      {item.paid_at
+                        ? <small>Paid</small>
+                        : <button type="button" disabled={productivityBusy} onClick={() => handleMarkTaskPaid(item.id)}>Mark paid</button>}
+                    </div>
+                  ))}
+                  {cashSummary.items.length === 0 && <p>No financial obligations found. Add an amount to a task to track it here.</p>}
+                </div>
+              )}
+            </article>
+            </div>
+          </details>
+        </section>
+
         <section
           id="create-task-section"
           className="task-panel task-create-panel"
-          aria-labelledby="create-task-heading"
         >
-          <form className="task-form" onSubmit={handleCreateTask}>
-            <h2 id="create-task-heading">Create a Task</h2>
+          <details className="task-create-disclosure">
+            <summary>
+              <span className="task-create-disclosure-icon"><FiPlus aria-hidden="true" /></span>
+              <span><strong>Create a task</strong><small>Add a due date, priority, estimate, or amount.</small></span>
+              <span className="task-disclosure-plus" aria-hidden="true">+</span>
+            </summary>
+            <form className="task-form" onSubmit={handleCreateTask}>
+            <h2 className="visually-hidden" id="create-task-heading">Create a task</h2>
 
             <label htmlFor="title">Task title</label>
             <input
@@ -364,6 +651,21 @@ function TasksPage() {
               </div>
             </div>
 
+            <label htmlFor="dueAt">Due time</label>
+            <input id="dueAt" type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />
+            <label htmlFor="estimateMinutes">Estimate (minutes)</label>
+            <input id="estimateMinutes" type="number" min="1" value={estimateMinutes} onChange={(event) => setEstimateMinutes(event.target.value)} />
+            <label htmlFor="amountCents">Amount (KES)</label>
+            <input id="amountCents" type="number" min="0" step="0.01" value={amountCents} onChange={(event) => setAmountCents(event.target.value)} />
+            <label htmlFor="currency">Currency</label>
+            <input id="currency" value={currency} maxLength={3} onChange={(event) => setCurrency(event.target.value.toUpperCase())} />
+            <label htmlFor="category">Category</label>
+            <input id="category" value={category} maxLength={80} onChange={(event) => setCategory(event.target.value)} />
+            <label htmlFor="notes">Notes</label>
+            <textarea id="notes" value={notes} rows={2} onChange={(event) => setNotes(event.target.value)} />
+            <label htmlFor="tags">Tags</label>
+            <input id="tags" value={tags} onChange={(event) => setTags(event.target.value)} placeholder="study, exam, travel" />
+
             {formError && (
               <p className="form-error" role="alert">
                 {formError}
@@ -383,7 +685,8 @@ function TasksPage() {
             >
               {creating ? 'Creating task...' : 'Create Task'}
             </button>
-          </form>
+            </form>
+          </details>
         </section>
 
         <section
@@ -432,6 +735,17 @@ function TasksPage() {
             value={dateFilter}
             onChange={(event) => setDateFilter(event.target.value)}
           />
+          <label htmlFor="task-sort">Sort by</label>
+          <select id="task-sort" value={sort} onChange={(event) => setSort(event.target.value)}>
+            <option value="created_at">Newest created</option>
+            <option value="due_date">Due date</option>
+            <option value="priority">Priority</option>
+          </select>
+          <label htmlFor="task-sort-direction">Direction</label>
+          <select id="task-sort-direction" value={sortDirection} onChange={(event) => setSortDirection(event.target.value)}>
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </select>
           <button
             type="button"
             className="secondary-button"
@@ -440,6 +754,8 @@ function TasksPage() {
               setStatusFilter('')
               setPriorityFilter('')
               setDateFilter('')
+              setSort('created_at')
+              setSortDirection('desc')
             }}
           >
             Clear Filters
@@ -575,6 +891,15 @@ function TasksPage() {
                         Mark as Completed
                       </button>
                     )}
+                    {task.status === 'completed' && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => handleUndoTask(task.id)}
+                      >
+                        Reopen
+                      </button>
+                    )}
 
                     <button
                       type="button"
@@ -596,6 +921,13 @@ function TasksPage() {
           )}
         </section>
         </div>
+
+        {undoTaskId && (
+          <div className="task-undo-toast" role="status">
+            <span>Task completed</span>
+            <button type="button" onClick={() => handleUndoTask(undoTaskId)}>Undo</button>
+          </div>
+        )}
 
         {deleteTarget && (
           <div className="delete-dialog-overlay">

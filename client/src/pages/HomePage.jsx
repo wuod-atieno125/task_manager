@@ -5,11 +5,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
 import {
   FiCalendar,
+  FiBell,
   FiCheckCircle,
   FiCheckSquare,
   FiArrowRight,
   FiBarChart2,
-  FiClock,
   FiEdit3,
   FiFlag,
   FiList,
@@ -18,6 +18,8 @@ import {
   FiTrendingUp,
   FiUser,
   FiTarget,
+  FiDollarSign,
+  FiRepeat,
   FiZap,
   FiPause,
   FiPlay,
@@ -27,9 +29,10 @@ import {
   FiMenu,
   FiX,
 } from 'react-icons/fi'
-import { createTask, getTasks } from '../services/taskService.js'
+import { createTask, getTasks, getTodayPlan, deferTodayTasks } from '../services/taskService.js'
 import { getFocusHistory } from '../services/focusHistory.js'
 import TaskReminderBell from '../components/TaskReminderBell.jsx'
+import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
 import appLogo from '../Images/logo.jpeg'
 
 function getNairobiDateKey(date = new Date()) {
@@ -142,6 +145,8 @@ function HomePage() {
   const [intention, setIntention] = useState(() => {
     try { return localStorage.getItem('task-manager-daily-intention') || '' } catch { return '' }
   })
+  const [todayPlan, setTodayPlan] = useState(null)
+  const [todayPlanError, setTodayPlanError] = useState('')
 
   const setPlannedTaskIds = useCallback((update) => {
     const currentIds = readFocusPlan(focusPlanKey)
@@ -177,6 +182,15 @@ function HomePage() {
     loadHomeTasks()
     return () => { active = false }
   }, [user, focusPlanKey, setPlannedTaskIds])
+
+  useEffect(() => {
+    if (!user) return undefined
+    let active = true
+    getTodayPlan(240)
+      .then((plan) => { if (active) setTodayPlan(plan) })
+      .catch((error) => { if (active) setTodayPlanError(error.message || 'Could not build today’s plan.') })
+    return () => { active = false }
+  }, [user])
 
   const userId = user?.id || user?.email || user?.username
   const focusHistory = useMemo(() => getFocusHistory(userId), [userId])
@@ -311,6 +325,7 @@ function HomePage() {
 
     return (
       <div className="home-workspace">
+        <WorkspaceSidebar />
         {sidebarOpen && (
           <button
             className="home-sidebar-backdrop"
@@ -331,11 +346,12 @@ function HomePage() {
             >
               {sidebarOpen ? <FiX aria-hidden="true" /> : <FiMenu aria-hidden="true" />}
             </button>
-            <Link className="home-sidebar-brand" to="/" aria-label="Daily Task Manager home">
+            <Link className="home-sidebar-brand" to="/" aria-label="Jipange360 home">
               <img className="app-brand-logo" src={appLogo} alt="" />
-              <span>Daily Task Manager</span>
+              <span>Jipange360</span>
             </Link>
             <nav id="home-sidebar-navigation" className="home-sidebar-nav" aria-label="Primary navigation">
+              <Link className={location.pathname === '/' ? 'is-active' : undefined} to="/" aria-current={location.pathname === '/' ? 'page' : undefined} title="Today" onClick={() => setSidebarOpen(false)}><FiSun aria-hidden="true" /><span>Today</span></Link>
               <Link className={location.pathname === '/dashboard' ? 'is-active' : undefined} to="/dashboard" aria-current={location.pathname === '/dashboard' ? 'page' : undefined} title="Dashboard" onClick={() => setSidebarOpen(false)}><FiBarChart2 aria-hidden="true" /><span>Dashboard</span></Link>
               <Link className={location.pathname === '/tasks' ? 'is-active' : undefined} to="/tasks" aria-current={location.pathname === '/tasks' ? 'page' : undefined} title="My Tasks" onClick={() => setSidebarOpen(false)}><FiCheckSquare aria-hidden="true" /><span>My Tasks</span></Link>
               <Link className={location.pathname === '/calendar' ? 'is-active' : undefined} to="/calendar" aria-current={location.pathname === '/calendar' ? 'page' : undefined} title="Calendar" onClick={() => setSidebarOpen(false)}><FiCalendar aria-hidden="true" /><span>Calendar</span></Link>
@@ -380,6 +396,42 @@ function HomePage() {
                 ? <img className="home-portal-profile-picture" src={user.profile_picture} alt={`${user.name || user.username || 'Your'} profile picture`} />
                 : <FiZap aria-hidden="true" />}
             </div>
+          </section>
+          <section className="home-today-planner" aria-labelledby="today-planner-heading">
+            <div className="home-today-planner-heading">
+              <div>
+                <p className="eyebrow">DETERMINISTIC TODAY PLAN</p>
+                <h2 id="today-planner-heading">Recommended for today</h2>
+              </div>
+              {todayPlan?.overloaded && <span className="home-today-overloaded">Capacity exceeded</span>}
+            </div>
+            {todayPlanError && <p role="alert">{todayPlanError}</p>}
+            {todayPlan?.items?.length ? (
+              <>
+                <ol>
+                  {todayPlan.items.map((item) => (
+                    <li key={item.task.id}>
+                      <div>
+                        <strong>{item.task.title}</strong>
+                        <small>{item.reasons.join(' · ')}</small>
+                      </div>
+                      <span>{item.task.estimate_minutes || 30} min</span>
+                    </li>
+                  ))}
+                </ol>
+                <div className="home-today-planner-footer">
+                  <span>{todayPlan.plannedMinutes} of {todayPlan.capacityMinutes} minutes planned</span>
+                  <button type="button" onClick={async () => {
+                    try {
+                      await deferTodayTasks(todayPlan.items.map((item) => item.task.id))
+                      setTodayPlan(await getTodayPlan(240))
+                    } catch (error) {
+                      setTodayPlanError(error.message || 'Could not defer tasks.')
+                    }
+                  }}>Defer recommended tasks</button>
+                </div>
+              </>
+            ) : !todayPlanError ? <p>No open tasks need a recommendation yet.</p> : null}
           </section>
           <div className="home-focus-layout">
             <div className="home-focus-planner">
@@ -516,30 +568,30 @@ function HomePage() {
   return (
     <div className="app landing-page">
       <header className="app-header landing-header">
-        <Link className="brand" to="/" aria-label="Daily Task Manager home">
+        <Link className="brand" to="/" aria-label="Jipange360 home">
           <img className="app-brand-logo" src={appLogo} alt="" />
-          <span>Daily Task Manager</span>
+          <span>Jipange360</span>
         </Link>
 
         <nav className="landing-nav" aria-label="Main navigation">
           <a href="#features">Features</a>
-          <Link to="/habits">Habit tracker</Link>
-          <Link className="landing-signin" to="/login">Login</Link>
-          <Link className="landing-nav-cta" to="/register">Register</Link>
+          <a href="#how-it-works">How it works</a>
+          <Link className="landing-signin" to="/login">Sign in</Link>
+          <Link className="landing-nav-cta" to="/register">Get started</Link>
         </nav>
       </header>
 
       <main className="main-content home-content">
         <section className="welcome-section">
           <div className="welcome-copy">
-            <p className="eyebrow">FOCUS ON WHAT MOVES YOU FORWARD</p>
-            <h1>Make room for<br /><span>your best work.</span></h1>
+            <p className="eyebrow">FOR STUDENTS AND YOUNG PROFESSIONALS</p>
+            <h1>Plan your day.<br /><span>Manage everything.</span><br />Move forward.</h1>
               <p className="welcome-description">
-              Bring your tasks, deadlines, and daily focus into one clear workspace. Choose what matters, take the next step, and see your progress build.
+              Keep your tasks, deadlines, and daily plan in one place. Get email and in-app reminders, then make steady progress at a pace that works for you.
             </p>
             <div className="welcome-actions">
-              <Link className="primary-button" to="/register">Build your first plan <FiArrowRight aria-hidden="true" /></Link>
-              <Link className="landing-text-link" to="/login">Welcome back? Sign in</Link>
+              <Link className="primary-button" to="/register">Start planning <FiArrowRight aria-hidden="true" /></Link>
+              <a className="landing-text-link" href="#how-it-works">See how it works</a>
             </div>
             <div className="landing-benefits"><span><FiCheckCircle aria-hidden="true" /> A focused plan for today</span><span><FiCheckCircle aria-hidden="true" /> Progress you can see</span></div>
           </div>
@@ -577,42 +629,55 @@ function HomePage() {
 
           <div className="features-grid landing-features-grid">
             <article className="feature-card">
+              <span className="feature-icon"><FiSun aria-hidden="true" /></span>
+              <h3>Plan a realistic day</h3>
+              <p>Shape a Today plan around available time, due dates, and the work that matters most.</p>
+            </article>
+
+            <article className="feature-card">
+              <span className="feature-icon"><FiBell aria-hidden="true" /></span>
+              <h3>Stay ahead of deadlines</h3>
+              <p>Get reminders, review overdue work, and calmly reschedule what needs more time.</p>
+            </article>
+
+            <article className="feature-card">
+              <span className="feature-icon"><FiZap aria-hidden="true" /></span>
+              <h3>Capture tasks naturally</h3>
+              <p>Write a quick note in everyday language and preview its due date and priority.</p>
+            </article>
+
+            <article className="feature-card">
+              <span className="feature-icon"><FiRepeat aria-hidden="true" /></span>
+              <h3>Make routines repeat</h3>
+              <p>Set up daily, weekly, or monthly tasks so regular responsibilities stay on track.</p>
+            </article>
+
+            <article className="feature-card">
               <span className="feature-icon"><FiList aria-hidden="true" /></span>
-              <h3>Bring it all together</h3>
-              <p>Collect your to-dos in one workspace that is easy to review and update.</p>
+              <h3>Start with a template</h3>
+              <p>Use ready-made task sets for study, job applications, events, and recurring routines.</p>
             </article>
 
             <article className="feature-card">
-              <span className="feature-icon"><FiFlag aria-hidden="true" /></span>
-              <h3>Choose what matters</h3>
-              <p>Give your most important work a clear place at the top of the list.</p>
-            </article>
-
-            <article className="feature-card">
-              <span className="feature-icon"><FiCalendar aria-hidden="true" /></span>
-              <h3>Keep deadlines in view</h3>
-              <p>Know what is due today and make space for what is coming next.</p>
-            </article>
-
-            <article className="feature-card">
-              <span className="feature-icon"><FiBarChart2 aria-hidden="true" /></span>
-              <h3>Make progress visible</h3>
-              <p>Recognize completed work and choose a useful next step.</p>
-            </article>
-
-            <article className="feature-card">
-              <span className="feature-icon"><FiEdit3 aria-hidden="true" /></span>
-              <h3>Adjust as life changes</h3>
-              <p>Update your plan when priorities shift, without losing the bigger picture.</p>
-            </article>
-
-            <article className="feature-card">
-              <span className="feature-icon"><FiClock aria-hidden="true" /></span>
-              <h3>Make time to focus</h3>
-              <p>Use a simple focus timer to give one task your attention at a time.</p>
+              <span className="feature-icon"><FiDollarSign aria-hidden="true" /></span>
+              <h3>Keep obligations visible</h3>
+              <p>Attach amounts to tasks, review upcoming cash obligations, and mark payments complete.</p>
             </article>
 
           </div>
+        </section>
+
+        <section className="landing-how-section" id="how-it-works" aria-labelledby="landing-how-heading">
+          <div className="features-intro">
+            <p className="eyebrow">A PRACTICAL WORKFLOW</p>
+            <h2 id="landing-how-heading">Everything in one connected place</h2>
+          </div>
+          <ol className="landing-how-steps">
+            <li><span>1</span><strong>Capture</strong><p>Write a task in a few words, then confirm the details.</p></li>
+            <li><span>2</span><strong>Plan</strong><p>Choose priorities that fit the time you have today.</p></li>
+            <li><span>3</span><strong>Get reminded</strong><p>Choose email or in-app reminders, with quiet hours.</p></li>
+            <li><span>4</span><strong>Keep momentum</strong><p>Track routines, focus sessions, and completed work.</p></li>
+          </ol>
         </section>
 
         <section className="landing-bottom-cta">

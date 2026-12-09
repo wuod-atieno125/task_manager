@@ -1,6 +1,6 @@
-# Daily Task Manager
+# Jipange360
 
-Daily Task Manager is a full-stack productivity application for creating and organizing personal tasks. It provides secure account management, due-date reminders, a calendar view, and a dashboard for monitoring pending and completed work.
+Jipange360 is a full-stack productivity application for creating and organizing personal tasks. It provides secure account management, due-date reminders, a calendar view, and a dashboard for monitoring pending and completed work.
 
 ## Features
 
@@ -128,7 +128,7 @@ NODE_ENV=development
 
 DB_HOST=localhost
 DB_PORT=5432
-DB_NAME=daily_task_manager
+DB_NAME=jipange360
 DB_USER=your_database_user
 DB_PASSWORD=your_database_password
 
@@ -242,11 +242,12 @@ All task and dashboard routes require an authenticated session.
 - Status values are `pending` or `completed`
 - Completed tasks cannot be edited
 - Search is case-insensitive and applies to task titles
-- Time-sensitive views use the Africa/Nairobi timezone
+- Server-side due-date and reminder calculations use the timezone saved on each user's account
 
 ## Authentication and Security
 
 - Passwords are hashed with bcrypt using 12 salt rounds
+- Registration requires a 10-72 character password with letters, numbers, and symbols, accepts required Terms and Privacy consent, and saves the selected timezone (browser timezone by default, with Africa/Nairobi as fallback)
 - Authentication uses server-side sessions stored in PostgreSQL
 - Session cookies are HTTP-only
 - Production cookies use Secure and SameSite=None settings

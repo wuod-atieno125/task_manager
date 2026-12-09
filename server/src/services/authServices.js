@@ -8,21 +8,28 @@ function validatePassword(password) {
     throw accountError('Password is required.', 400);
   }
   if (
-    password.length < 6 ||
+    password.length < 10 ||
     password.length > 72 ||
+    Buffer.byteLength(password, 'utf8') > 72 ||
     !/[A-Za-z]/.test(password) ||
     !/\d/.test(password) ||
     !/[^A-Za-z0-9\s]/.test(password)
   ) {
     throw accountError(
-      'Password must be 6-72 characters and include letters, digits, and special characters.',
+      'Password must be 10-72 characters, fit within 72 bytes, and include letters, digits, and special characters.',
       400
     );
   }
 }
 
 async function registerUser(userData = {}) {
-  const { name, email, password } = userData;
+  const {
+    name,
+    email,
+    password,
+    timezone = 'Africa/Nairobi',
+    termsAccepted,
+  } = userData;
 
   // Check that all required fields are provided
   if (
@@ -63,6 +70,10 @@ async function registerUser(userData = {}) {
     throw error;
   }
   validatePassword(password);
+  const normalTimezone = normalizeTimezone(timezone);
+  if (termsAccepted !== true) {
+    throw accountError('You must agree to the Terms and Privacy Policy.', 400);
+  }
 
   // Prevent duplicate accounts
   const existingUser =
@@ -84,6 +95,7 @@ async function registerUser(userData = {}) {
       name: normalName,
       email: normalEmail,
       passwordHash,
+      timezone: normalTimezone,
     });
   } catch (error) {
     if (error.code === '23505') {
@@ -132,6 +144,18 @@ function accountError(message, statusCode) {
   return error;
 }
 
+function normalizeTimezone(timezone) {
+  if (typeof timezone !== 'string' || !timezone.trim()) {
+    throw accountError('Timezone is required.', 400);
+  }
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone: timezone.trim() })
+      .resolvedOptions().timeZone;
+  } catch {
+    throw accountError('Timezone is invalid.', 400);
+  }
+}
+
 function validateProfilePicture(value) {
   if (value === undefined || value === null || value === '') return null;
   if (typeof value !== 'string') throw accountError('Invalid profile picture.', 400);
@@ -150,7 +174,7 @@ function validateProfilePicture(value) {
   return value;
 }
 
-async function updateProfile(userId, { name, email, profilePicture, currentPassword } = {}) {
+async function updateProfile(userId, { name, email, profilePicture, currentPassword, timezone, workDays, workStart, workEnd } = {}) {
   if (typeof name !== 'string' || typeof email !== 'string') {
     throw accountError('Name and email are required.', 400);
   }
@@ -175,11 +199,19 @@ async function updateProfile(userId, { name, email, profilePicture, currentPassw
   const safePicture = profilePicture === undefined
     ? existingUser.profile_picture
     : validateProfilePicture(profilePicture);
+  const normalTimezone = timezone === undefined ? undefined : normalizeTimezone(timezone);
+  if (workDays !== undefined && (!Array.isArray(workDays) || workDays.some((day) => !Number.isInteger(day) || day < 1 || day > 7))) {
+    throw accountError('Work days must contain values from 1 to 7.', 400);
+  }
   try {
     return await userRepository.updateUserProfile(userId, {
       name: normalName,
       email: normalEmail,
       profilePicture: safePicture,
+      timezone: normalTimezone,
+      workDays: workDays || null,
+      workStart: workStart || null,
+      workEnd: workEnd || null,
     });
   } catch (error) {
     if (error.code === '23505') throw accountError('An account with this email already exists.', 409);

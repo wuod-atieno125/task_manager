@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FiCamera, FiEye, FiEyeOff, FiLogOut, FiTrash2, FiUser } from 'react-icons/fi'
 import { useAuth } from '../context/useAuth.js'
 import { deleteAccount, updatePassword, updateProfile } from '../services/accountService.js'
 import { isStrongPassword, passwordPolicyMessage } from '../services/passwordPolicy.js'
 import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
+import { getNotificationSettings, updateNotificationSettings } from '../services/notificationSettingsService.js'
 
 function PasswordField({ id, label, value, onChange, autoComplete, required = false, minLength, maxLength, labelClassName = '', inputClassName = '', wrapperClassName = '' }) {
   const [visible, setVisible] = useState(false)
@@ -45,6 +46,7 @@ function AccountPage() {
     name: user?.name || user?.username || '',
     email: user?.email || '',
     currentPassword: '',
+    timezone: user?.timezone || 'Africa/Nairobi',
   })
   const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' })
   const [notice, setNotice] = useState('')
@@ -55,6 +57,34 @@ function AccountPage() {
   const [picture, setPicture] = useState(user?.profile_picture || '')
   const [pictureError, setPictureError] = useState('')
   const [deletePassword, setDeletePassword] = useState('')
+  const [notificationSettings, setNotificationSettings] = useState({
+    email_enabled: true,
+    in_app_enabled: true,
+    quiet_start: '22:00',
+    quiet_end: '06:00',
+    digest_enabled: false,
+    digest_time: '07:00',
+    default_offsets: [0, 60],
+  })
+  const [notificationBusy, setNotificationBusy] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    getNotificationSettings()
+      .then((settings) => {
+        if (active) setNotificationSettings({
+          email_enabled: settings.email_enabled,
+          in_app_enabled: settings.in_app_enabled,
+          quiet_start: settings.quiet_start?.slice(0, 5) || '22:00',
+          quiet_end: settings.quiet_end?.slice(0, 5) || '06:00',
+          digest_enabled: settings.digest_enabled,
+          digest_time: settings.digest_time?.slice(0, 5) || '07:00',
+          default_offsets: settings.default_offsets || [0, 60],
+        })
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
 
   function setActionBusy(action, busy) {
     setBusyActions((current) => ({ ...current, [action]: busy }))
@@ -87,6 +117,7 @@ function AccountPage() {
     const hasProfileChanges =
       profile.name.trim() !== (user?.name || user?.username || '').trim() ||
       profile.email.trim().toLowerCase() !== (user?.email || '').trim().toLowerCase() ||
+      profile.timezone !== (user?.timezone || 'Africa/Nairobi') ||
       (picture || null) !== (user?.profile_picture || null)
     if (!hasProfileChanges) return
 
@@ -97,9 +128,10 @@ function AccountPage() {
         email: profile.email.trim(),
         profilePicture: picture || null,
         currentPassword: profile.currentPassword,
+        timezone: profile.timezone,
       })
       setUser(updatedUser)
-      setProfile({ name: updatedUser.name, email: updatedUser.email, currentPassword: '' })
+      setProfile({ name: updatedUser.name, email: updatedUser.email, currentPassword: '', timezone: updatedUser.timezone || 'Africa/Nairobi' })
       setPicture(updatedUser.profile_picture || '')
       setNotice('Profile updated successfully.')
     } catch (requestError) {
@@ -120,6 +152,7 @@ function AccountPage() {
       setPasswordError('Enter your current password.')
       return
     }
+
     if (!isStrongPassword(passwords.next)) {
       setPasswordError(passwordPolicyMessage)
       return
@@ -137,6 +170,20 @@ function AccountPage() {
       setPasswordError(requestError.message || 'Could not update your password.')
     } finally {
       setActionBusy('password', false)
+    }
+  }
+
+  async function saveNotificationSettings(event) {
+    event.preventDefault()
+    setNotificationBusy(true)
+    setNotice('')
+    try {
+      await updateNotificationSettings(notificationSettings)
+      setNotice('Notification preferences updated successfully.')
+    } catch (requestError) {
+      setAccessError(requestError.message || 'Could not update notification preferences.')
+    } finally {
+      setNotificationBusy(false)
     }
   }
 
@@ -210,6 +257,15 @@ function AccountPage() {
             <input id="account-name" autoComplete="name" value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} required />
             <label htmlFor="account-email">Email address</label>
             <input id="account-email" type="email" autoComplete="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} required />
+            <label htmlFor="account-timezone">Timezone</label>
+            <input id="account-timezone" list="timezone-options" value={profile.timezone} onChange={(event) => setProfile({ ...profile, timezone: event.target.value })} required />
+            <datalist id="timezone-options">
+              <option value="Africa/Nairobi" />
+              <option value="UTC" />
+              <option value="Europe/London" />
+              <option value="America/New_York" />
+              <option value="Asia/Dubai" />
+            </datalist>
             <PasswordField id="profile-current-password" label={<>Current password <span className="account-optional-hint">(required to change email)</span></>} value={profile.currentPassword} onChange={(event) => setProfile({ ...profile, currentPassword: event.target.value })} autoComplete="current-password" />
             <button className="primary-button" type="submit" disabled={busyActions.profile}>{busyActions.profile ? 'Saving...' : 'Save profile'}</button>
           </form>
@@ -219,10 +275,52 @@ function AccountPage() {
           <div className="account-card-heading"><div><h2 id="password-heading">Change password</h2><p>Use a unique password that meets the account security requirements.</p></div></div>
           <form className="account-form" onSubmit={savePassword}>
             <PasswordField id="current-password" label="Current password" autoComplete="current-password" value={passwords.current} onChange={(event) => setPasswords({ ...passwords, current: event.target.value })} required />
-            <PasswordField id="new-password" label="New password" autoComplete="new-password" value={passwords.next} onChange={(event) => setPasswords({ ...passwords, next: event.target.value })} minLength={6} maxLength={72} required />
-            <PasswordField id="confirm-password" label="Confirm new password" autoComplete="new-password" value={passwords.confirm} onChange={(event) => setPasswords({ ...passwords, confirm: event.target.value })} minLength={6} maxLength={72} required />
+            <PasswordField id="new-password" label="New password" autoComplete="new-password" value={passwords.next} onChange={(event) => setPasswords({ ...passwords, next: event.target.value })} minLength={10} maxLength={72} required />
+            <PasswordField id="confirm-password" label="Confirm new password" autoComplete="new-password" value={passwords.confirm} onChange={(event) => setPasswords({ ...passwords, confirm: event.target.value })} minLength={10} maxLength={72} required />
             {passwordError && <p className="form-error" role="alert">{passwordError}</p>}
             <button className="primary-button" type="submit" disabled={busyActions.password}>{busyActions.password ? 'Updating…' : 'Update password'}</button>
+          </form>
+        </section>
+
+        <section className="account-card" aria-labelledby="notifications-heading">
+          <div className="account-card-heading">
+            <div>
+              <p className="account-eyebrow">NOTIFICATIONS</p>
+              <h2 id="notifications-heading">Reminders and digests</h2>
+              <p>Choose channels, quiet hours, reminder offsets, and the morning digest.</p>
+            </div>
+          </div>
+          <form className="account-form notification-settings-form" onSubmit={saveNotificationSettings}>
+            <label htmlFor="email-notifications">Email reminders</label>
+            <input id="email-notifications" type="checkbox" checked={notificationSettings.email_enabled} onChange={(event) => setNotificationSettings((current) => ({ ...current, email_enabled: event.target.checked }))} />
+            <label htmlFor="in-app-notifications">In-app reminders</label>
+            <input id="in-app-notifications" type="checkbox" checked={notificationSettings.in_app_enabled} onChange={(event) => setNotificationSettings((current) => ({ ...current, in_app_enabled: event.target.checked }))} />
+            <label htmlFor="quiet-start">Quiet hours start</label>
+            <input id="quiet-start" type="time" value={notificationSettings.quiet_start} onChange={(event) => setNotificationSettings((current) => ({ ...current, quiet_start: event.target.value }))} />
+            <label htmlFor="quiet-end">Quiet hours end</label>
+            <input id="quiet-end" type="time" value={notificationSettings.quiet_end} onChange={(event) => setNotificationSettings((current) => ({ ...current, quiet_end: event.target.value }))} />
+            <label htmlFor="digest-enabled">Daily digest</label>
+            <input id="digest-enabled" type="checkbox" checked={notificationSettings.digest_enabled} onChange={(event) => setNotificationSettings((current) => ({ ...current, digest_enabled: event.target.checked }))} />
+            <label htmlFor="digest-time">Digest time</label>
+            <input id="digest-time" type="time" value={notificationSettings.digest_time} onChange={(event) => setNotificationSettings((current) => ({ ...current, digest_time: event.target.value }))} />
+            <label htmlFor="reminder-offsets">Reminder offsets</label>
+            <select
+              id="reminder-offsets"
+              multiple
+              value={notificationSettings.default_offsets.map(String)}
+              onChange={(event) => setNotificationSettings((current) => ({
+                ...current,
+                default_offsets: Array.from(event.target.selectedOptions, (option) => Number(option.value)),
+              }))}
+            >
+              <option value="0">At due time</option>
+              <option value="15">15 minutes before</option>
+              <option value="60">1 hour before</option>
+              <option value="1440">1 day before</option>
+            </select>
+            <button className="primary-button" type="submit" disabled={notificationBusy}>
+              {notificationBusy ? 'Saving...' : 'Save preferences'}
+            </button>
           </form>
         </section>
 

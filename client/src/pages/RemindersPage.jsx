@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FiAlertCircle, FiArrowRight, FiBell, FiCalendar, FiCheck, FiCheckCircle, FiClock, FiHome } from 'react-icons/fi'
 import { useAuth } from '../context/useAuth.js'
-import { completeTask, getTasks } from '../services/taskService.js'
+import { completeTask, getTasks, getOverdueTasks, moveOverdueToTomorrow, rescheduleTask, dropTask } from '../services/taskService.js'
 import { recordTaskCompletion } from '../services/focusHistory.js'
 import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
 
@@ -30,6 +30,9 @@ function RemindersPage() {
   const [completingId, setCompletingId] = useState(null)
   const [actionError, setActionError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  const [overdueGroups, setOverdueGroups] = useState({ yesterday: [], thisWeek: [], older: [] })
+  const [overdueGroupsError, setOverdueGroupsError] = useState('')
+  const [selectedOverdueIds, setSelectedOverdueIds] = useState([])
 
   useEffect(() => {
     let active = true
@@ -46,6 +49,20 @@ function RemindersPage() {
       }
     }
     loadTasks()
+    return () => { active = false }
+  }, [user, reloadKey])
+
+  useEffect(() => {
+    if (!user) return undefined
+    let active = true
+    getOverdueTasks()
+      .then((groups) => {
+        if (active) {
+          setOverdueGroups(groups)
+          setOverdueGroupsError('')
+        }
+      })
+      .catch((err) => { if (active) setOverdueGroupsError(err.message || 'Could not load overdue recovery groups.') })
     return () => { active = false }
   }, [user, reloadKey])
 
@@ -112,6 +129,56 @@ function RemindersPage() {
           <article className="reminders-overview-card is-upcoming"><span><FiCalendar aria-hidden="true" /></span><div><strong>{loading ? '—' : upcoming.length}</strong><small>Upcoming</small></div></article>
         </section>
 
+        {overdue.length > 0 && (
+          <section className="reminders-recovery" aria-labelledby="recovery-heading">
+            <div>
+              <p className="reminders-eyebrow">OVERDUE RECOVERY</p>
+              <h2 id="recovery-heading">A calm reset</h2>
+              <p>Choose overdue work to move to tomorrow. No task is removed or completed automatically.</p>
+            </div>
+            <div className="reminders-recovery-groups">
+              {[
+                ['yesterday', 'Yesterday', overdueGroups.yesterday],
+                ['thisWeek', 'This week', overdueGroups.thisWeek],
+                ['older', 'Older', overdueGroups.older],
+              ].map(([key, label, items]) => (
+                <fieldset key={key}>
+                  <legend>{label} ({items.length})</legend>
+                  {items.map((task) => (
+                    <label key={task.id}>
+                      <input
+                        type="checkbox"
+                        checked={selectedOverdueIds.includes(task.id)}
+                        onChange={(event) => setSelectedOverdueIds((current) =>
+                          event.target.checked ? [...current, task.id] : current.filter((id) => id !== task.id))}
+                      />
+                      {task.title}
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
+            </div>
+            {overdueGroupsError && <p className="reminders-action-error" role="alert">{overdueGroupsError}</p>}
+            {selectedOverdueIds.length > 0 && (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={async () => {
+                  try {
+                    await moveOverdueToTomorrow(selectedOverdueIds)
+                    setSelectedOverdueIds([])
+                    setReloadKey((key) => key + 1)
+                  } catch (err) {
+                    setActionError(err.message || 'Could not reschedule overdue tasks.')
+                  }
+                }}
+              >
+                Move {selectedOverdueIds.length} selected task{selectedOverdueIds.length === 1 ? '' : 's'} to tomorrow
+              </button>
+            )}
+          </section>
+        )}
+
         <section className="reminders-list-panel" aria-labelledby="reminders-list-heading">
           <div className="reminders-list-heading">
             <div><p className="reminders-eyebrow">YOUR TASK SCHEDULE</p><h2 id="reminders-list-heading">Task reminders</h2></div>
@@ -141,6 +208,31 @@ function RemindersPage() {
                     <span className={`reminders-task-icon${overdueTask ? ' is-overdue' : task.dueDateKey === today ? ' is-today' : ''}`}>{overdueTask ? <FiAlertCircle aria-hidden="true" /> : <FiCalendar aria-hidden="true" />}</span>
                     <div className="reminders-task-copy"><div className="reminders-task-chips"><span className={`task-status-chip task-status-${overdueTask ? 'overdue' : task.dueDateKey === today ? 'today' : 'upcoming'}`}>{statusLabel}</span><span className={`task-priority-chip task-priority-${String(task.priority || 'medium').toLowerCase()}`}>{task.priority || 'Medium'} priority</span></div><h3>{task.title}</h3><p><FiClock aria-hidden="true" /> Due {formatDueDate(task.due_date)}</p></div>
                     <button className="reminders-complete-button" type="button" disabled={completingId === task.id} onClick={() => handleComplete(task)} aria-label={`Mark ${task.title} complete`}><FiCheck aria-hidden="true" /><span>{completingId === task.id ? 'Saving…' : 'Complete'}</span></button>
+                    {overdueTask && (
+                      <div className="reminders-recovery-actions">
+                        <button type="button" onClick={async () => {
+                          try {
+                            await rescheduleTask(task.id, today)
+                            setReloadKey((key) => key + 1)
+                          } catch (err) { setActionError(err.message || 'Could not move task to today.') }
+                        }}>Do today</button>
+                        <button type="button" onClick={async () => {
+                          const dueDate = window.prompt('Choose a new due date', String(task.due_date).slice(0, 10))
+                          if (!dueDate) return
+                          try {
+                            await rescheduleTask(task.id, dueDate)
+                            setReloadKey((key) => key + 1)
+                          } catch (err) { setActionError(err.message || 'Could not reschedule task.') }
+                        }}>Reschedule</button>
+                        <button type="button" onClick={async () => {
+                          if (!window.confirm(`Drop "${task.title}"? It can be restored later.`)) return
+                          try {
+                            await dropTask(task.id)
+                            setReloadKey((key) => key + 1)
+                          } catch (err) { setActionError(err.message || 'Could not drop task.') }
+                        }}>Drop</button>
+                      </div>
+                    )}
                   </li>
                 )
               })}

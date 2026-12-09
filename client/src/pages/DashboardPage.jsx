@@ -1,10 +1,11 @@
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiAlertCircle, FiArrowUpRight, FiBarChart2, FiBell, FiCalendar, FiCheckCircle, FiCheckSquare, FiClock, FiTarget, FiTrendingUp, FiUser } from 'react-icons/fi';
+import { FiAlertCircle, FiArrowUpRight, FiBarChart2, FiBell, FiCalendar, FiCheckCircle, FiClock, FiDollarSign, FiRepeat, FiSun, FiTarget, FiTrendingUp, FiUser, FiZap } from 'react-icons/fi';
 import { getDashboard } from '../services/dashboardService';
 import { useAuth } from '../context/useAuth.js';
 import appLogo from '../Images/logo.jpeg'
+import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
 
 function formatDueDate(value) {
   const dateOnly = value instanceof Date
@@ -129,6 +130,14 @@ function DashboardPage({ embedded = false }) {
     { label: 'Pending', value: stats.pending_tasks, detail: 'Awaiting completion', icon: <FiClock aria-hidden="true" />, tone: 'lavender' },
     { label: 'Overdue', value: stats.overdue_tasks, detail: 'Past their due date', icon: <FiAlertCircle aria-hidden="true" />, tone: 'rose' },
   ];
+  const planningTools = [
+    { title: 'Today plan', description: 'Build a realistic day around your highest-priority work.', icon: FiSun, to: '/' },
+    { title: 'Quick capture', description: 'Turn a short note into a task with a due date and estimate.', icon: FiZap, to: '/tasks#quick-capture-heading' },
+    { title: 'Smart reminders', description: 'Review overdue tasks and what needs attention next.', icon: FiBell, to: '/reminders' },
+    { title: 'Habits & focus', description: 'Track routines and protect time for focused work.', icon: FiTarget, to: '/habits' },
+    { title: 'Templates & routines', description: 'Start from a template or create a recurring task.', icon: FiRepeat, to: '/tasks#productivity-heading' },
+    { title: 'Cash obligations', description: 'Track upcoming payments and mark them as paid.', icon: FiDollarSign, to: '/tasks#productivity-heading' },
+  ];
   const todayLabel = new Date().toLocaleDateString('en-KE', {
     weekday: 'long',
     day: 'numeric',
@@ -146,25 +155,13 @@ function DashboardPage({ embedded = false }) {
   return (
     <main className={`dashboard-page${embedded ? ' dashboard-page-embedded' : ''}`}>
       <div className="dashboard-frame">
-        <aside className="dashboard-rail" aria-label="Workspace navigation">
-          <Link className="dashboard-rail-brand" to="/" aria-label="Daily Task Manager home"><img src={appLogo} alt="" /></Link>
-          <nav aria-label="Main navigation">
-            <Link className="is-active" to="/dashboard" aria-current="page" aria-label="Dashboard" title="Dashboard"><FiBarChart2 aria-hidden="true" /></Link>
-            <Link to="/tasks" aria-label="My tasks" title="My tasks"><FiCheckSquare aria-hidden="true" /></Link>
-            <Link to="/calendar" aria-label="Calendar" title="Calendar"><FiCalendar aria-hidden="true" /></Link>
-            <Link to="/reminders" aria-label="Reminders" title="Reminders"><FiBell aria-hidden="true" /></Link>
-            <Link to="/habits" aria-label="Habits" title="Habits"><FiTarget aria-hidden="true" /></Link>
-          </nav>
-          <Link className="dashboard-rail-account" to="/account" aria-label="Account settings" title="Account settings">
-            <FiUser aria-hidden="true" />
-          </Link>
-        </aside>
+        <WorkspaceSidebar />
         <div className="dashboard-canvas">
           <header className="dashboard-header dashboard-header-hero">
             <div className="dashboard-welcome">
-              <Link className="dashboard-brand" to="/" aria-label="Daily Task Manager home">
+              <Link className="dashboard-brand" to="/" aria-label="Jipange360 home">
                 <img className="app-brand-logo" src={appLogo} alt="" />
-                <span>Daily Task Manager</span>
+                <span>Jipange360</span>
               </Link>
               <p className="dashboard-eyebrow"><FiCalendar aria-hidden="true" /> <span>{todayLabel}</span></p>
               <h1>{greeting}, {firstName}!</h1>
@@ -206,17 +203,15 @@ function DashboardPage({ embedded = false }) {
             </div>
           </header>
 
-          <div className="dashboard-main-grid">
-            <div className="dashboard-primary-column">
-              <section className="dashboard-section dashboard-overview" aria-labelledby="dashboard-overview-title">
-                <div className="dashboard-section-header">
-                  <div>
-                    <h2 id="dashboard-overview-title">My Tasks</h2>
-                    <p>Track the work in motion and see how far you’ve come.</p>
-                  </div>
-                  <Link className="dashboard-view-all" to="/tasks">View all <FiArrowUpRight aria-hidden="true" /></Link>
-                </div>
-                <div className="dashboard-stat-grid" aria-label="Task statistics">
+          <section className="dashboard-section dashboard-overview" aria-labelledby="dashboard-overview-title">
+            <div className="dashboard-section-header">
+              <div>
+                <h2 id="dashboard-overview-title">Task overview</h2>
+                <p>A quick snapshot of everything on your plate.</p>
+              </div>
+              <Link className="dashboard-view-all" to="/tasks">View all <FiArrowUpRight aria-hidden="true" /></Link>
+            </div>
+            <div className="dashboard-stat-grid" aria-label="Task statistics">
                   {statisticCards.map((stat) => (
                     <article className={`dashboard-stat-card tone-${stat.tone}`} key={stat.label}>
                       <span className="dashboard-stat-icon">{stat.icon}</span>
@@ -225,9 +220,29 @@ function DashboardPage({ embedded = false }) {
                       <p>{stat.detail}</p>
                     </article>
                   ))}
-                </div>
-              </section>
+            </div>
+          </section>
 
+          <section className="dashboard-section dashboard-tools-section" aria-labelledby="dashboard-tools-title">
+            <div className="dashboard-section-header">
+              <div>
+                <h2 id="dashboard-tools-title">Your planning toolkit</h2>
+                <p>Purpose-built tools for planning, follow-through, and everyday routines.</p>
+              </div>
+            </div>
+            <div className="dashboard-tools-grid">
+              {planningTools.map(({ title, description, icon: Icon, to }) => (
+                <Link className="dashboard-tool-card" key={title} to={to}>
+                  <span className="dashboard-tool-icon"><Icon aria-hidden="true" /></span>
+                  <span className="dashboard-tool-copy"><strong>{title}</strong><small>{description}</small></span>
+                  <FiArrowUpRight className="dashboard-tool-arrow" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <div className="dashboard-main-grid">
+            <div className="dashboard-primary-column">
               <section className="dashboard-section dashboard-progress-section" aria-labelledby="dashboard-progress-title">
                 <div className="dashboard-section-header">
                   <div>

@@ -25,7 +25,7 @@ function App() {
 
   useEffect(() => {
     const titles = {
-      '/': 'Daily Task Manager',
+      '/': 'Jipange360',
       '/register': 'Create account',
       '/login': 'Sign in',
       '/tasks': 'Tasks',
@@ -36,13 +36,13 @@ function App() {
       '/account': 'Account',
       '/dashboard': 'Dashboard',
     }
-    document.title = `${titles[location.pathname] || 'Page not found'} | Daily Task Manager`
+    document.title = `${titles[location.pathname] || 'Page not found'} | Jipange360`
   }, [location.pathname])
 
   return (
     <AuthProvider>
       <ErrorBoundary>
-      <div className="site-layout">
+      <div className={`site-layout${location.pathname === '/register' ? ' site-layout-register' : ''}`}>
         <img
           className="app-watermark"
           src={watermark}

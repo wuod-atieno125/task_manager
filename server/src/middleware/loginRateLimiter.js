@@ -1,4 +1,4 @@
-const { rateLimit } = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const pool = require('../config/database');
 
 const windowMs = Number(process.env.LOGIN_RATE_WINDOW_MS || 15 * 60 * 1000);
@@ -82,7 +82,7 @@ const loginRateLimiter = rateLimit({
     const email = typeof req.body?.email === 'string'
       ? req.body.email.trim().toLowerCase()
       : 'unknown';
-    return `${req.ip}|${email}`;
+    return `${ipKeyGenerator(req.ip)}|${email}`;
   },
   standardHeaders: 'draft-8',
   legacyHeaders: false,

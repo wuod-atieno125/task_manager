@@ -43,22 +43,27 @@ function LoginPage() {
   return (
     <main className="auth-page login-page">
       <div className="auth-shell">
-      <Link className="auth-brand" to="/" aria-label="Daily Task Manager home"><img className="app-brand-logo" src={appLogo} alt="" /><span>Daily Task Manager</span></Link>
       <div className="auth-layout">
       <aside className="auth-aside" aria-label="About your workspace">
+        <Link className="auth-aside-brand" to="/" aria-label="Jipange360 home"><img src={appLogo} alt="" /><span>Jipange360</span></Link>
         <div className="auth-aside-copy">
           <p className="auth-aside-kicker">YOUR SPACE TO FOCUS</p>
           <h2>Make room for what matters.</h2>
           <p>Pick up where you left off. Your tasks, deadlines, and focus plan are ready in one clear workspace.</p>
-          <div className="auth-aside-note"><span aria-hidden="true">✓</span> A clearer day starts here</div>
+          <div className="auth-aside-note"><span aria-hidden="true">✓</span> Sign in to see your plan for today</div>
         </div>
+        <ul className="auth-aside-benefits" aria-label="Workspace benefits">
+          <li>Reminders work even when your browser is closed</li>
+          <li>Choose your channels, quiet hours, and reminder timing</li>
+          <li>Automatic sign-out helps protect your account</li>
+        </ul>
         <span className="auth-aside-orbit auth-aside-orbit-one" aria-hidden="true" />
         <span className="auth-aside-orbit auth-aside-orbit-two" aria-hidden="true" />
       </aside>
       <section className="auth-card">
         <p className="auth-card-kicker">YOUR WORKSPACE AWAITS</p>
         <h1 className="login-heading">Welcome back</h1>
-        <p className="auth-card-intro">Sign in to review your priorities and keep your day moving forward.</p>
+        <p className="auth-card-intro">Sign in to see your plan for today.</p>
 
         <form onSubmit={handleSubmit}>
           <label htmlFor="email">Email address</label>

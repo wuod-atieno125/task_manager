@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FiCheck, FiPlus, FiTarget, FiTrash2 } from 'react-icons/fi'
 import { useAuth } from '../context/useAuth.js'
 import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
+import { archiveHabit, createHabit, createHabitTask, getHabits, importHabits, logHabit, unlogHabit } from '../services/habitService.js'
 
 const DEFAULT_HABITS = [
   { id: 'study', name: 'Study', completedDates: [] },
@@ -104,6 +105,36 @@ function HabitsPage() {
   const { habits, error: storageError } = activeState
   const [habitName, setHabitName] = useState('')
   const [formError, setFormError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    async function loadHabits() {
+      try {
+        const localHabits = readHabits(storageKey).habits
+        await importHabits(localHabits)
+        const serverHabits = await getHabits()
+        if (!active) return
+        setSavedState({
+          storageKey,
+          habits: serverHabits.map((habit) => ({
+            id: String(habit.id),
+            name: habit.name,
+            completedDates: habit.completed_dates || habit.completedDates || [],
+          })),
+          error: '',
+        })
+        window.localStorage.removeItem(`${storageKey}:migrated`)
+      } catch (requestError) {
+        if (active) setSavedState({
+          storageKey,
+          ...readHabits(storageKey),
+          error: requestError.message || 'Habits could not be synchronized.',
+        })
+      }
+    }
+    loadHabits()
+    return () => { active = false }
+  }, [storageKey])
   const todayKey = getNairobiDateKey()
   const weekDates = getWeekDates(todayKey)
   const completedThisWeek = habits.reduce((total, habit) => (
@@ -126,7 +157,7 @@ function HabitsPage() {
     }
   }
 
-  function handleAddHabit(event) {
+  async function handleAddHabit(event) {
     event.preventDefault()
     const name = habitName.trim()
     if (!name) {
@@ -138,15 +169,22 @@ function HabitsPage() {
       return
     }
 
-    saveHabits([...habits, { id: `habit-${Date.now()}-${habits.length}`, name, completedDates: [] }])
-    setHabitName('')
-    setFormError('')
+    try {
+      const created = await createHabit(name)
+      saveHabits([...habits, { id: String(created.id), name: created.name, completedDates: [] }])
+      setHabitName('')
+      setFormError('')
+    } catch (requestError) {
+      setFormError(requestError.message || 'Could not add the habit.')
+    }
   }
 
-  function toggleCompletion(habitId, dateKey) {
+  async function toggleCompletion(habitId, dateKey) {
+    const habit = habits.find((item) => item.id === habitId)
+    if (!habit) return
+    const completed = habit.completedDates.includes(dateKey)
     const nextHabits = habits.map((habit) => {
       if (habit.id !== habitId) return habit
-      const completed = habit.completedDates.includes(dateKey)
       return {
         ...habit,
         completedDates: completed
@@ -155,9 +193,22 @@ function HabitsPage() {
       }
     })
     saveHabits(nextHabits)
+    try {
+      if (completed) await unlogHabit(habitId, dateKey)
+      else await logHabit(habitId, dateKey)
+    } catch (requestError) {
+      saveHabits(habits)
+      setFormError(requestError.message || 'Could not update the habit.')
+    }
   }
 
-  function removeHabit(habitId) {
+  async function removeHabit(habitId) {
+    try {
+      await archiveHabit(habitId)
+    } catch (requestError) {
+      setFormError(requestError.message || 'Could not remove the habit.')
+      return
+    }
     saveHabits(habits.filter((habit) => habit.id !== habitId))
   }
 
@@ -171,7 +222,7 @@ function HabitsPage() {
             <div>
               <p className="habits-eyebrow">SMALL STEPS, STEADY PROGRESS</p>
               <h1 id="habits-heading">Habit tracker</h1>
-              <p>Build a routine one day at a time. Your weekly check-ins are saved on this device.</p>
+              <p>Build a routine one day at a time. Your weekly check-ins are saved in your workspace.</p>
             </div>
           </div>
           <div className="habits-week-label">
@@ -252,6 +303,21 @@ function HabitsPage() {
                     })}
                     <td className="habits-actions-cell">
                       <button
+                        className="habit-daily-task"
+                        type="button"
+                        aria-label={`Create a daily task for ${habit.name}`}
+                        onClick={async () => {
+                          try {
+                            await createHabitTask(habit.id)
+                            setFormError('')
+                          } catch (requestError) {
+                            setFormError(requestError.message || 'Could not create the daily task.')
+                          }
+                        }}
+                      >
+                        <FiPlus aria-hidden="true" />
+                      </button>
+                      <button
                         className="habit-remove"
                         type="button"
                         aria-label={`Remove ${habit.name}`}
@@ -289,7 +355,7 @@ function HabitsPage() {
           </form>
         </section>
         {storageError && <p className="habits-storage-error" role="status">{storageError}</p>}
-        <p className="habits-note">Your habit data stays in this browser and is kept separate for each account.</p>
+        <p className="habits-note">Your habit data is stored securely for each account.</p>
       </section>
     </main>
   )

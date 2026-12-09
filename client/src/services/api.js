@@ -27,7 +27,7 @@ async function apiRequest(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    const message = data.message || data.error || responseText.trim() ||
+    const message = data.message || data.error?.message || data.error || responseText.trim() ||
       `Request failed (${response.status}${response.statusText ? ` ${response.statusText}` : ''}).`;
     throw new Error(message);
   }
