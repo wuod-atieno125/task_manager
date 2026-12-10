@@ -133,7 +133,7 @@ function DashboardPage({ embedded = false }) {
   const planningTools = [
     { title: 'Today plan', description: 'Build a realistic day around your highest-priority work.', icon: FiSun, to: '/' },
     { title: 'Quick capture', description: 'Turn a short note into a task with a due date and estimate.', icon: FiZap, to: '/tasks#quick-capture-heading' },
-    { title: 'Smart reminders', description: 'Review overdue tasks and what needs attention next.', icon: FiBell, to: '/reminders' },
+    { title: 'Smart reminders', description: 'Review overdue tasks and what needs attention next.', icon: FiBell, to: '/reminder-list' },
     { title: 'Habits & focus', description: 'Track routines and protect time for focused work.', icon: FiTarget, to: '/habits' },
     { title: 'Templates & routines', description: 'Start from a template or create a recurring task.', icon: FiRepeat, to: '/tasks#productivity-heading' },
     { title: 'Cash obligations', description: 'Track upcoming payments and mark them as paid.', icon: FiDollarSign, to: '/tasks#productivity-heading' },
@@ -169,7 +169,7 @@ function DashboardPage({ embedded = false }) {
             </div>
             <div className="dashboard-header-side">
               <div className="dashboard-welcome-profile">
-                <Link className="dashboard-welcome-avatar" to="/account" aria-label="Open account settings">
+                <Link className="dashboard-welcome-avatar" to="/settings#profile-settings" aria-label="Open settings">
                   {user?.profile_picture
                     ? <img src={user.profile_picture} alt={`${user?.name || user?.username || 'Your'} profile`} />
                     : <FiUser aria-hidden="true" />}
@@ -177,7 +177,7 @@ function DashboardPage({ embedded = false }) {
                 <div className="dashboard-welcome-profile-copy">
                   <span>YOUR WORKSPACE</span>
                   <strong>{user?.name || user?.username || 'My account'}</strong>
-                  <Link to="/account">Manage profile <FiArrowUpRight aria-hidden="true" /></Link>
+                  <Link to="/settings#profile-settings">Manage profile <FiArrowUpRight aria-hidden="true" /></Link>
                 </div>
               </div>
               <div className="dashboard-user-actions">
@@ -288,7 +288,7 @@ function DashboardPage({ embedded = false }) {
           </div>
 
           <footer className="dashboard-actions">
-            <Link className="dashboard-account-footer" to="/account" aria-label={`Open account settings for ${user?.name || user?.username || 'my account'}`}>
+            <Link className="dashboard-account-footer" to="/settings#profile-settings" aria-label={`Open settings for ${user?.name || user?.username || 'my account'}`}>
               <span className="dashboard-account-footer-avatar"><FiUser aria-hidden="true" /></span>
               <span><small>ACCOUNT</small><strong>{user?.name || user?.username || 'My account'}</strong></span>
               <FiArrowUpRight aria-hidden="true" />

@@ -11,6 +11,8 @@ Jipange360 is a full-stack productivity application for creating and organizing 
 - View scheduled tasks in a monthly calendar
 - View task statistics and progress in a dashboard
 - View reminders grouped by overdue, due-today, and upcoming status
+- Complete the three-step registration flow: account details, email verification, and reminder preferences
+- Review completed tasks, restore deleted tasks within 15 days, and permanently delete individual items or empty the bin
 - Update profile details, profile picture, password, and account settings
 - Permanently delete an account and its associated tasks and sessions
 - Switch between light and dark themes
@@ -134,9 +136,17 @@ DB_PASSWORD=your_database_password
 
 SESSION_SECRET=a-long-random-secret
 CLIENT_ORIGIN=http://localhost:5173
+SMTP_HOST=smtp.your-email-provider.example
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your-smtp-username
+SMTP_PASSWORD=your-smtp-password
+SMTP_FROM=Jipange360 <verify@your-domain.example>
 ```
 
-`CLIENT_ORIGIN` is required for production CORS configuration. Local development always allows `http://localhost:5173`.
+Registration verification, configured email reminders, password recovery, daily digests, and weekly reviews all use the same SMTP settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`. Use port `465` with `SMTP_SECURE=true` for implicit TLS, or port `587` with `SMTP_SECURE=false` for STARTTLS; the application requires TLS for non-secure SMTP connections. Use a sender address authorized by your provider, such as `Jipange360 <verify@your-domain.example>`. Verification codes are six digits, expire after 10 minutes, and are limited to five attempts. Password recovery codes expire after five minutes and are limited to five attempts. `CLIENT_ORIGIN` is used for production CORS. Existing deployments may continue using `EMAIL_FROM`; `SMTP_FROM` takes precedence.
+
+Run `cd server && npm run db:migrate` to apply pending database migrations. `20261210_email_verification_codes.sql` adds verification-code safeguards, and `20261210_password_recovery_codes.sql` creates the hashed, expiring password-recovery code store.
 
 Optionally create `client/.env.local`:
 

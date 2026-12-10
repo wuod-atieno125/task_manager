@@ -2,6 +2,7 @@ require('dotenv').config({ path: require('node:path').resolve(__dirname, '.env')
 const { PgBoss } = require('pg-boss');
 const pool = require('./src/config/database');
 const { rrulestr } = require('rrule');
+const emailService = require('./src/services/emailService');
 
 const boss = new PgBoss({
   connectionString: process.env.DATABASE_URL,
@@ -63,7 +64,7 @@ async function sendDueReminders() {
 async function purgeDeletedTasks() {
   await pool.query(`
     DELETE FROM tasks
-    WHERE deleted_at IS NOT NULL AND deleted_at < now()-interval '30 days'
+    WHERE deleted_at IS NOT NULL AND deleted_at < now()-interval '15 days'
   `);
 }
 
@@ -218,7 +219,7 @@ async function main() {
           )
         `, [reminder.user_id, reminder.task_id, `Task due: ${reminder.title}`, reminder.title]);
       }
-      if (reminder.channel === 'email' && process.env.EMAIL_PROVIDER_API_KEY) {
+      if (reminder.channel === 'email') {
         const crypto = require('node:crypto');
         const rawToken = crypto.randomBytes(32).toString('hex');
         const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
@@ -229,35 +230,18 @@ async function main() {
         `, [tokenHash, reminder.user_id, reminder.id]);
         const appUrl = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
         const actionUrl = `${appUrl}/a/${rawToken}`;
-        const response = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
+        const { messageId } = await emailService.sendEmail({
+          to: reminder.email,
+          subject: `Reminder: ${reminder.title}`,
+          text: `${reminder.title} is due. Confirm an action: ${actionUrl}`,
           headers: {
-            Authorization: `Bearer ${process.env.EMAIL_PROVIDER_API_KEY}`,
-            'Content-Type': 'application/json',
+            'List-Unsubscribe': `<${appUrl}/account>`,
           },
-          body: JSON.stringify({
-            from: process.env.EMAIL_FROM || 'Jipange360 <onboarding@resend.dev>',
-            to: [reminder.email],
-            subject: `Reminder: ${reminder.title}`,
-            text: `${reminder.title} is due. Confirm an action: ${actionUrl}`,
-            headers: {
-              'List-Unsubscribe': `<${appUrl}/account>`,
-            },
-          }),
         });
-        if (!response.ok) {
-          const errorMessage = `Email provider returned ${response.status}`;
-          await client.query(`
-            UPDATE notification_deliveries
-            SET status='failed',attempt_count=attempt_count+1,last_error=$2
-            WHERE reminder_id=$1 AND channel='email'
-          `, [reminder.id, errorMessage]);
-          throw new Error(errorMessage);
-        }
         await client.query(`
           UPDATE notification_deliveries SET provider_message_id=$2
           WHERE reminder_id=$1 AND channel='email'
-        `, [reminder.id, String(await response.text()).slice(0, 200)]);
+        `, [reminder.id, String(messageId || '').slice(0, 200)]);
       }
       await client.query('COMMIT');
     } catch (error) {
@@ -291,17 +275,12 @@ async function main() {
         )
       `, [userId, `${dueToday} due today · ${overdue} overdue`]);
     }
-    if (emailEnabled && process.env.EMAIL_PROVIDER_API_KEY) {
-      await fetch('https://api.resend.com/emails', {
-        method:'POST',
-        headers:{Authorization:`Bearer ${process.env.EMAIL_PROVIDER_API_KEY}`,'Content-Type':'application/json'},
-        body:JSON.stringify({
-          from:process.env.EMAIL_FROM || 'Jipange360 <onboarding@resend.dev>',
-          to:[email],
-          subject:'Your Jipange360 daily digest',
-          text:`${dueToday} tasks are due today. ${overdue} tasks are overdue.`,
-          headers:{'X-Jipange360-Key':idempotencyKey},
-        }),
+    if (emailEnabled) {
+      await emailService.sendEmail({
+        to: email,
+        subject: 'Your Jipange360 daily digest',
+        text: `${dueToday} tasks are due today. ${overdue} tasks are overdue.`,
+        headers: { 'X-Jipange360-Key': idempotencyKey },
       });
     }
   });
@@ -324,17 +303,12 @@ async function main() {
         VALUES ($1,'weekly summary',$2,$3)
       `, [userId,title,body]);
     }
-    if (emailEnabled && process.env.EMAIL_PROVIDER_API_KEY) {
-      await fetch('https://api.resend.com/emails', {
-        method:'POST',
-        headers:{Authorization:`Bearer ${process.env.EMAIL_PROVIDER_API_KEY}`,'Content-Type':'application/json'},
-        body:JSON.stringify({
-          from:process.env.EMAIL_FROM || 'Jipange360 <onboarding@resend.dev>',
-          to:[email],
-          subject:title,
-          text:body,
-          headers:{'X-Jipange360-Key':idempotencyKey},
-        }),
+    if (emailEnabled) {
+      await emailService.sendEmail({
+        to: email,
+        subject: title,
+        text: body,
+        headers: { 'X-Jipange360-Key': idempotencyKey },
       });
     }
   });

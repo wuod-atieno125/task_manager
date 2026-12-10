@@ -1,6 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+process.env.SMTP_HOST = 'smtp.example.test';
+process.env.SMTP_PORT = '587';
+process.env.SMTP_SECURE = 'false';
+process.env.SMTP_USER = 'test-user';
+process.env.SMTP_PASSWORD = 'test-password';
+process.env.SMTP_FROM = 'Jipange360 <verify@example.test>';
+
 const databasePath = require.resolve('../src/config/database');
 const insertedValues = [];
 let queryCount = 0;
@@ -104,4 +111,31 @@ test('registration rejects weak passwords, invalid timezones, and missing consen
   );
 
   assert.equal(queryCount, initialQueryCount);
+});
+
+test('registration fails before database writes when real email delivery is not configured', async () => {
+  const savedConfig = {
+    SMTP_HOST: process.env.SMTP_HOST,
+    SMTP_PORT: process.env.SMTP_PORT,
+    SMTP_SECURE: process.env.SMTP_SECURE,
+    SMTP_USER: process.env.SMTP_USER,
+    SMTP_PASSWORD: process.env.SMTP_PASSWORD,
+    SMTP_FROM: process.env.SMTP_FROM,
+    EMAIL_FROM: process.env.EMAIL_FROM,
+  };
+  const initialQueryCount = queryCount;
+  for (const name of Object.keys(savedConfig)) delete process.env[name];
+
+  await assert.rejects(
+    authServices.registerUser({
+      name: 'Hani Masinde',
+      email: 'unconfigured@example.com',
+      password: 'Longpassword123!',
+      timezone: 'UTC',
+      termsAccepted: true,
+    }),
+    (error) => error.statusCode === 503 && /SMTP_HOST.*SMTP_PORT.*SMTP_FROM/.test(error.message)
+  );
+  assert.equal(queryCount, initialQueryCount);
+  Object.assign(process.env, savedConfig);
 });

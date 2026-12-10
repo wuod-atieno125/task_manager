@@ -43,6 +43,8 @@ const getTasksByUser = async (req,res,next)=>{
       priority: req.query.priority,
       sort: req.query.sort,
       dir: req.query.dir,
+      limit: req.query.limit,
+      cursor: req.query.cursor,
     };
 
     const tasks = await taskServices.getTasksByUser(userId, filters);
@@ -153,6 +155,28 @@ const restoreTask = async (req,res,next) => {
   } catch (error) { next(error); }
 };
 
+const getTrashByUser = async (req, res, next) => {
+  try {
+    const tasks = await taskServices.getTrashByUser(req.session.userId);
+    res.status(200).json({ status:'success', data:tasks });
+  } catch (error) { next(error); }
+};
+
+const permanentlyDeleteTask = async (req, res, next) => {
+  try {
+    const taskId = getTaskId(req.params.id);
+    await taskServices.permanentlyDeleteTask(req.session.userId, taskId);
+    res.status(200).json({ status:'success', data:{ deleted:true } });
+  } catch (error) { next(error); }
+};
+
+const emptyTrash = async (req, res, next) => {
+  try {
+    const deletedCount = await taskServices.emptyTrash(req.session.userId);
+    res.status(200).json({ status:'success', data:{ deletedCount } });
+  } catch (error) { next(error); }
+};
+
 module.exports = {
   createTask,
   getTasksByUser,
@@ -162,4 +186,7 @@ module.exports = {
   completedTask,
   reopenTask,
   restoreTask,
+  getTrashByUser,
+  permanentlyDeleteTask,
+  emptyTrash,
 };

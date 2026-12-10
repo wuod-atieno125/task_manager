@@ -17,6 +17,8 @@ async function getTasks(filters = {}) {
   }
   if (filters.sort) query.set('sort', filters.sort)
   if (filters.dir) query.set('dir', filters.dir)
+  if (filters.limit) query.set('limit', String(filters.limit))
+  if (filters.cursor) query.set('cursor', filters.cursor)
 
   const queryString = query.toString()
   const endpoint = queryString
@@ -61,6 +63,21 @@ async function reopenTask(taskId) {
 }
 async function restoreTask(taskId) {
   const response = await apiRequest(`/tasks/${taskId}/restore`, { method: 'POST' })
+  return response.data
+}
+
+async function getTaskTrash() {
+  const response = await apiRequest('/v1/tasks/trash')
+  return response.data
+}
+
+async function permanentlyDeleteTask(taskId) {
+  const response = await apiRequest(`/tasks/${taskId}/permanent`, { method: 'DELETE' })
+  return response.data
+}
+
+async function emptyTaskTrash() {
+  const response = await apiRequest('/tasks/trash', { method: 'DELETE' })
   return response.data
 }
 
@@ -157,6 +174,9 @@ async function dropTask(taskId) {
 
 export {
   getTasks, createTask, completeTask, deleteTask, updateTask, reopenTask, restoreTask,
+  getTaskTrash,
+  permanentlyDeleteTask,
+  emptyTaskTrash,
   parseTaskCapture, getTodayPlan, deferTodayTasks, getOverdueTasks, moveOverdueToTomorrow,
   snoozeReminder, markTaskPaid, getCashDue, createRecurringTask, applyTaskTemplate,
   rescheduleTask, dropTask, setTaskTags,

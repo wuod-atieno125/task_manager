@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FiArrowLeft, FiRefreshCw } from 'react-icons/fi'
+import InAppConfirmDialog from '../components/InAppConfirmDialog.jsx'
 import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
 import { useAuth } from '../context/useAuth.js'
 import { dropTask, getOverdueTasks, moveOverdueToTomorrow, rescheduleTask } from '../services/taskService.js'
@@ -42,6 +43,8 @@ function OverdueRecoveryPage() {
   const [reloadKey, setReloadKey] = useState(0)
   const [reviewedIds, setReviewedIds] = useState([])
   const [initialCount, setInitialCount] = useState(null)
+  const [confirmMoveAll, setConfirmMoveAll] = useState(false)
+  const [dropTarget, setDropTarget] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -61,9 +64,8 @@ function OverdueRecoveryPage() {
     return () => { active = false }
   }, [reloadKey])
 
-  const thisWeekTasks = [...groups.yesterday, ...groups.thisWeek]
-  const totalCount = thisWeekTasks.length + groups.older.length
-  const allTasks = [...thisWeekTasks, ...groups.older]
+  const totalCount = groups.yesterday.length + groups.thisWeek.length + groups.older.length
+  const allTasks = [...groups.yesterday, ...groups.thisWeek, ...groups.older]
   const reviewedCount = reviewedIds.length
   const progress = initialCount ? Math.min(100, (reviewedCount / initialCount) * 100) : 0
 
@@ -83,9 +85,8 @@ function OverdueRecoveryPage() {
     }
   }
 
-  async function moveAllToTomorrow() {
+  async function confirmMoveAllToTomorrow() {
     if (!allTasks.length) return
-    if (!window.confirm(`Move all ${allTasks.length} overdue tasks to tomorrow? Review the list before confirming.`)) return
     setActionError('')
     setBusyTaskId('all')
     try {
@@ -97,7 +98,14 @@ function OverdueRecoveryPage() {
       setActionError(requestError.message || 'Could not move overdue tasks to tomorrow.')
     } finally {
       setBusyTaskId(null)
+      setConfirmMoveAll(false)
     }
+  }
+
+  async function confirmDropTask() {
+    if (!dropTarget) return
+    await completeRecovery(dropTarget, () => dropTask(dropTarget.id))
+    setDropTarget(null)
   }
 
   async function submitReschedule(event, task) {
@@ -143,11 +151,7 @@ function OverdueRecoveryPage() {
                   type="button"
                   className="is-text"
                   disabled={Boolean(busyTaskId)}
-                  onClick={() => {
-                    if (window.confirm(`Drop “${task.title}”? It will be removed from your active task list.`)) {
-                      void completeRecovery(task, () => dropTask(task.id))
-                    }
-                  }}
+                  onClick={() => setDropTarget(task)}
                 >
                   Drop
                 </button>
@@ -196,18 +200,42 @@ function OverdueRecoveryPage() {
             <Link to="/today">Return to today</Link>
           </section>
         ) : !error ? (
-          <>
-            {renderGroup('This week', thisWeekTasks)}
+          <section className="overdue-tasks-section" aria-labelledby="overdue-tasks-heading">
+            <h2 id="overdue-tasks-heading">Overdue tasks</h2>
+            {renderGroup('Yesterday', groups.yesterday)}
+            {renderGroup('Earlier this week', groups.thisWeek)}
             {renderGroup('Older', groups.older)}
-          </>
+          </section>
         ) : null}
       </div>
 
       <div className="overdue-bottom-action">
-        <button type="button" onClick={moveAllToTomorrow} disabled={loading || !allTasks.length || busyTaskId === 'all'}>
+        <button type="button" onClick={() => setConfirmMoveAll(true)} disabled={loading || !allTasks.length || busyTaskId === 'all'}>
           {busyTaskId === 'all' ? 'Moving tasks…' : 'Move all to tomorrow (review first)'}
         </button>
       </div>
+      {confirmMoveAll && (
+        <InAppConfirmDialog
+          title="Move all overdue tasks?"
+          message={`Move all ${allTasks.length} overdue tasks to tomorrow? Review the list before confirming.`}
+          confirmLabel="Move all to tomorrow"
+          danger={false}
+          busy={busyTaskId === 'all'}
+          onCancel={() => setConfirmMoveAll(false)}
+          onConfirm={() => { void confirmMoveAllToTomorrow() }}
+        />
+      )}
+      {dropTarget && (
+        <InAppConfirmDialog
+          title="Drop this task?"
+          message={`“${dropTarget.title}” will be removed from your active task list.`}
+          confirmLabel="Drop task"
+          danger
+          busy={busyTaskId === dropTarget.id}
+          onCancel={() => setDropTarget(null)}
+          onConfirm={() => { void confirmDropTask() }}
+        />
+      )}
     </main>
   )
 }

@@ -126,6 +126,9 @@ function LoginPage() {
           </button>
         </form>
 
+        <p className="auth-footer login-recovery-link">
+          <Link to="/forgot-password">Forgot your password?</Link>
+        </p>
         <div className="login-create-account">
           <span>New to Jipange360?</span>
           <Link to="/register">Create a free account</Link>

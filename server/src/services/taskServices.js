@@ -147,7 +147,7 @@ async function createTask(userId, taskData) {
 
 // Get tasks belonging to a user, with optional filters
 async function getTasksByUser(userId, filters = {}) {
-  const { search, status, priority, sort, dir } = filters;
+  const { search, status, priority, sort, dir, limit, cursor } = filters;
 
   const allowedStatuses = ['pending', 'completed'];
   const allowedPriorities = ['low', 'medium', 'high'];
@@ -190,6 +190,8 @@ async function getTasksByUser(userId, filters = {}) {
     priority: priority?.toLowerCase(),
     sort,
     dir,
+    limit,
+    cursor,
   });
 }
 
@@ -261,6 +263,34 @@ async function updateTask(userId, taskId, taskData) {
       error.statusCode = 400;
       throw error;
     }
+  }
+
+  if (taskData.estimateMinutes !== undefined && taskData.estimateMinutes !== null &&
+      (!Number.isInteger(Number(taskData.estimateMinutes)) || Number(taskData.estimateMinutes) <= 0)) {
+    const error = new Error('Estimate must be a positive whole number of minutes.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (taskData.amountCents !== undefined && taskData.amountCents !== null &&
+      (!Number.isInteger(Number(taskData.amountCents)) || Number(taskData.amountCents) < 0)) {
+    const error = new Error('Amount must be a non-negative integer in minor units.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (taskData.currency !== undefined &&
+      (typeof taskData.currency !== 'string' || !/^[A-Z]{3}$/.test(taskData.currency))) {
+    const error = new Error('Currency must be a three-letter uppercase code.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (taskData.dueAt !== undefined && taskData.dueAt !== null &&
+      Number.isNaN(new Date(taskData.dueAt).getTime())) {
+    const error = new Error('Due time must be a valid date and time.');
+    error.statusCode = 400;
+    throw error;
   }
 
   // Validate status when provided
@@ -364,12 +394,30 @@ async function reopenTask(userId, taskId) {
 async function restoreTask(userId, taskId) {
   const restored = await taskRepository.restoreTask(userId, taskId);
   if (!restored) {
-    const error = new Error('Deleted task not found.');
+    const error = new Error('This task is not in the recoverable bin. Deleted tasks can be restored within 15 days.');
     error.statusCode = 404;
     throw error;
   }
   await recordActivity(userId, taskId, 'restore', null, restored);
   return restored;
+}
+
+async function getTrashByUser(userId) {
+  return taskRepository.findTrashByUser(userId);
+}
+
+async function permanentlyDeleteTask(userId, taskId) {
+  const deleted = await taskRepository.permanentlyDeleteTask(userId, taskId);
+  if (!deleted) {
+    const error = new Error('Deleted task not found.');
+    error.statusCode = 404;
+    throw error;
+  }
+  return deleted;
+}
+
+async function emptyTrash(userId) {
+  return taskRepository.emptyTrash(userId);
 }
 
 module.exports = {
@@ -381,4 +429,7 @@ module.exports = {
   completedTask,
   reopenTask,
   restoreTask,
+  getTrashByUser,
+  permanentlyDeleteTask,
+  emptyTrash,
 };

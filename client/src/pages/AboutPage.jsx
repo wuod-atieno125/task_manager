@@ -13,10 +13,10 @@ const steps = [
 const features = [
   { title: 'Tasks & priorities', description: 'Record work, set clear priorities, assign deadlines, and track completion.', icon: FiCheckSquare, to: '/tasks', action: 'Open tasks' },
   { title: 'Calendar planning', description: 'Review scheduled work by month and inspect the agenda for any selected day.', icon: FiCalendar, to: '/calendar', action: 'Open calendar' },
-  { title: 'Reminders', description: 'Review overdue items, today’s deadlines, and upcoming commitments in one view.', icon: FiBell, to: '/reminders', action: 'View reminders' },
+  { title: 'Reminders', description: 'Review overdue items, today’s deadlines, and upcoming commitments in one view.', icon: FiBell, to: '/reminder-list', action: 'View reminders' },
   { title: 'Focus tools', description: 'Structure work and rest intervals with the focus timer and daily intention.', icon: FiClock, to: '/#focus-title', action: 'Start focusing' },
   { title: 'Dashboard & progress', description: 'Monitor task totals, completion trends, and upcoming priorities.', icon: FiLayers, to: '/dashboard', action: 'Open dashboard' },
-  { title: 'Account & security', description: 'Maintain your profile details and manage password and account access.', icon: FiShield, to: '/account', action: 'Manage account' },
+  { title: 'Account & security', description: 'Maintain your profile details and manage password and account access.', icon: FiShield, to: '/settings', action: 'Manage settings' },
 ]
 
 function AboutPage() {

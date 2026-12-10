@@ -104,6 +104,15 @@ function TasksPage() {
   const [deletingTask, setDeletingTask] = useState(false)
   const [undoTaskId, setUndoTaskId] = useState(null)
 
+  useEffect(() => {
+    if (!undoTaskId) return undefined
+
+    const timeoutId = window.setTimeout(() => {
+      setUndoTaskId((current) => current === undoTaskId ? null : current)
+    }, 3000)
+    return () => window.clearTimeout(timeoutId)
+  }, [undoTaskId])
+
   const visibleTasks = dateFilter
     ? tasks.filter((task) => String(task.due_date || '').slice(0, 10) === dateFilter)
     : tasks
@@ -125,7 +134,7 @@ function TasksPage() {
           dir: sortDirection,
         })
 
-        setTasks(data)
+        setTasks(Array.isArray(data) ? data : (data.items || []))
       } catch (err) {
         setError(err.message || 'Failed to load tasks.')
       } finally {
@@ -348,7 +357,6 @@ function TasksPage() {
         )
       )
       setUndoTaskId(taskId)
-      window.setTimeout(() => setUndoTaskId((current) => current === taskId ? null : current), 10000)
     } catch (err) {
       setError(err.message || 'Failed to complete task.')
     }
@@ -777,6 +785,13 @@ function TasksPage() {
             </p>
           )}
 
+          {undoTaskId && (
+            <div className="task-undo-toast" role="status">
+              <span>Task completed</span>
+              <button type="button" onClick={() => handleUndoTask(undoTaskId)}>Undo</button>
+            </div>
+          )}
+
           {!tasksLoading && !error && visibleTasks.length === 0 && (
             <p>
               {search || statusFilter || priorityFilter || dateFilter
@@ -921,13 +936,6 @@ function TasksPage() {
           )}
         </section>
         </div>
-
-        {undoTaskId && (
-          <div className="task-undo-toast" role="status">
-            <span>Task completed</span>
-            <button type="button" onClick={() => handleUndoTask(undoTaskId)}>Undo</button>
-          </div>
-        )}
 
         {deleteTarget && (
           <div className="delete-dialog-overlay">

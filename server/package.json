@@ -33,6 +33,7 @@
     "express-rate-limit": "^8.7.5",
     "express-session": "^1.19.0",
     "helmet": "^8.3.0",
+    "nodemailer": "^10.6.6",
     "pg": "^8.23.1",
     "pg-boss": "^12.41.0",
     "rrule": "^2.8.1"

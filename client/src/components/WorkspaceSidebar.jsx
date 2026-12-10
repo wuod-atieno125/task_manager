@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { FiBarChart2, FiBell, FiCalendar, FiCheckSquare, FiMoreHorizontal, FiSun, FiTarget, FiUser } from 'react-icons/fi'
+import { FiAlertCircle, FiArchive, FiBarChart2, FiBell, FiCalendar, FiCheckSquare, FiSettings, FiSun, FiTarget } from 'react-icons/fi'
 import appLogo from '../Images/logo.jpeg'
 
 const destinations = [
@@ -7,21 +7,18 @@ const destinations = [
   { to: '/dashboard', label: 'Dashboard', icon: FiBarChart2 },
   { to: '/tasks', label: 'My tasks', icon: FiCheckSquare },
   { to: '/calendar', label: 'Calendar', icon: FiCalendar },
-  { to: '/reminders', label: 'Reminders', icon: FiBell },
+  { to: '/reminder-list', label: 'Task reminders', icon: FiBell },
+  { to: '/settings', label: 'Settings', icon: FiSettings },
+  { to: '/overdue', label: 'Overdue recovery', icon: FiAlertCircle },
   { to: '/habits', label: 'Habits', icon: FiTarget },
-  { to: '/account', label: 'Account', icon: FiUser },
-]
-
-const mobileDestinations = [
-  { to: '/today', label: 'Today', icon: FiSun },
-  { to: '/tasks', label: 'Tasks', icon: FiCheckSquare },
-  { to: '/calendar', label: 'Calendar', icon: FiCalendar },
-  { to: '/habits', label: 'Habits', icon: FiTarget },
-  { to: '/account', label: 'More', icon: FiMoreHorizontal },
+  { to: '/history', label: 'History & bin', icon: FiArchive },
 ]
 
 function WorkspaceSidebar() {
   const { pathname } = useLocation()
+  const isActive = (to) => pathname === to
+    || (to === '/dashboard' && pathname === '/')
+    || (to === '/settings' && pathname.startsWith('/settings'))
 
   return (
     <aside className="workspace-sidebar" aria-label="Workspace navigation">
@@ -32,9 +29,7 @@ function WorkspaceSidebar() {
       <nav className="workspace-sidebar-desktop-nav" aria-label="Main navigation">
         <p className="workspace-sidebar-label">WORKSPACE</p>
         {destinations.map(({ to, label, icon: Icon }) => {
-          const active = pathname === to
-            || (label === 'Today' && pathname === '/')
-            || (label === 'Reminders' && pathname === '/reminder-list')
+          const active = isActive(to)
           return (
             <Link key={to} className={active ? 'is-active' : undefined} to={to} aria-current={active ? 'page' : undefined} aria-label={label} title={label}>
               <Icon aria-hidden="true" /><span>{label}</span>
@@ -43,10 +38,10 @@ function WorkspaceSidebar() {
         })}
       </nav>
       <nav className="workspace-mobile-nav" aria-label="Mobile navigation">
-        {mobileDestinations.map(({ to, label, icon: Icon }) => {
-          const active = pathname === to || (label === 'More' && ['/reminders', '/reminder-list', '/overdue'].includes(pathname))
+        {destinations.map(({ to, label, icon: Icon }) => {
+          const active = isActive(to)
           return (
-            <Link key={label} className={active ? 'is-active' : undefined} to={to} aria-current={active ? 'page' : undefined} aria-label={label}>
+            <Link key={to} className={active ? 'is-active' : undefined} to={to} aria-current={active ? 'page' : undefined} aria-label={label} title={label}>
               <Icon aria-hidden="true" /><span>{label}</span>
             </Link>
           )

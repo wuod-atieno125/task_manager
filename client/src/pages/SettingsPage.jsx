@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { FiBell, FiCamera, FiEye, FiEyeOff, FiLock, FiLogOut, FiTrash2, FiUser } from 'react-icons/fi'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { FiCamera, FiEye, FiEyeOff, FiLogOut, FiTrash2, FiUser } from 'react-icons/fi'
 import { useAuth } from '../context/useAuth.js'
 import { deleteAccount, updatePassword, updateProfile } from '../services/accountService.js'
 import { isStrongPassword, passwordPolicyMessage } from '../services/passwordPolicy.js'
@@ -41,8 +41,9 @@ function PasswordField({ id, label, value, onChange, autoComplete, required = fa
   )
 }
 
-function AccountPage() {
+function SettingsPage() {
   const { user, setUser, logout } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
   const [profile, setProfile] = useState({
     name: user?.name || user?.username || '',
@@ -74,6 +75,11 @@ function AccountPage() {
   const [notificationBusy, setNotificationBusy] = useState(false)
   const [notificationLoading, setNotificationLoading] = useState(true)
   const [notificationReloadKey, setNotificationReloadKey] = useState(0)
+
+  useEffect(() => {
+    if (!location.hash) return
+    document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  }, [location.hash])
 
   useEffect(() => {
     let active = true
@@ -244,19 +250,14 @@ function AccountPage() {
             {picture ? <img src={picture} alt="" /> : <FiUser />}
           </div>
           <div className="account-header-copy">
-            <p className="account-eyebrow">PERSONAL WORKSPACE</p>
-            <h1>Account settings</h1>
-            <p>Keep your profile, reminders, and security preferences up to date.</p>
+            <p className="account-eyebrow">ONE PLACE FOR YOUR PREFERENCES</p>
+            <h1>Settings</h1>
+            <p>Manage your profile, account security, and reminder preferences.</p>
           </div>
-          <span className="account-header-badge">Personal account</span>
+          <span className="account-header-badge">Personal workspace</span>
         </header>
 
         {notice && <p className="account-message account-success" role="status">{notice}</p>}
-        <nav className="account-section-nav" aria-label="Account settings sections">
-          <a href="#profile-settings"><FiUser aria-hidden="true" /> Profile</a>
-          <a href="#security-settings"><FiLock aria-hidden="true" /> Security</a>
-          <a href="#notification-settings"><FiBell aria-hidden="true" /> Notifications</a>
-        </nav>
 
         <section className="account-card" id="profile-settings" aria-labelledby="profile-heading">
           <div className="account-card-heading">
@@ -331,12 +332,12 @@ function AccountPage() {
           </form>
         </section>
 
-        <section className="account-card" id="notification-settings" aria-labelledby="notifications-heading">
+        <section className="account-card" id="reminder-settings" aria-labelledby="notifications-heading">
           <div className="account-card-heading">
             <div>
-              <p className="account-eyebrow">STAY IN THE LOOP</p>
-              <h2 id="notifications-heading">Reminder preferences</h2>
-              <p>Choose how and when Jipange360 should remind you.</p>
+              <p className="account-eyebrow">TASK FOLLOW-UPS</p>
+              <h2 id="notifications-heading">Reminders &amp; notifications</h2>
+              <p>Choose your delivery channels, digest schedule, quiet hours, and default reminder times.</p>
             </div>
           </div>
           {notificationLoading ? (
@@ -348,69 +349,97 @@ function AccountPage() {
             </p>
           ) : (
             <form className="notification-settings-form" onSubmit={saveNotificationSettings}>
-              <div className="notification-channel-grid">
-                <label className="notification-setting-row" htmlFor="email-notifications">
-                  <span><strong>Email reminders</strong><small>Get task reminders in your inbox.</small></span>
-                  <input id="email-notifications" type="checkbox" checked={notificationSettings.email_enabled} onChange={(event) => setNotificationSettings((current) => ({ ...current, email_enabled: event.target.checked }))} />
-                </label>
-                <label className="notification-setting-row" htmlFor="in-app-notifications">
-                  <span><strong>In-app reminders</strong><small>See notifications in your workspace.</small></span>
-                  <input id="in-app-notifications" type="checkbox" checked={notificationSettings.in_app_enabled} onChange={(event) => setNotificationSettings((current) => ({ ...current, in_app_enabled: event.target.checked }))} />
-                </label>
-                <label className="notification-setting-row" htmlFor="digest-enabled">
-                  <span><strong>Daily digest</strong><small>A morning summary of due and overdue tasks.</small></span>
-                  <input id="digest-enabled" type="checkbox" checked={notificationSettings.digest_enabled} onChange={(event) => setNotificationSettings((current) => ({ ...current, digest_enabled: event.target.checked }))} />
-                </label>
-              </div>
-              <div className="account-notification-options">
-                {notificationSettings.digest_enabled && (
-                  <label className="account-field" htmlFor="digest-time">
-                    <span>Digest time</span>
-                    <input id="digest-time" type="time" value={notificationSettings.digest_time} onChange={(event) => setNotificationSettings((current) => ({ ...current, digest_time: event.target.value }))} />
-                  </label>
-                )}
-                <label className="account-field" htmlFor="quiet-start">
-                  <span>Quiet hours start</span>
-                  <input id="quiet-start" type="time" value={notificationSettings.quiet_start} onChange={(event) => setNotificationSettings((current) => ({ ...current, quiet_start: event.target.value }))} />
-                </label>
-                <label className="account-field" htmlFor="quiet-end">
-                  <span>Quiet hours end</span>
-                  <input id="quiet-end" type="time" value={notificationSettings.quiet_end} onChange={(event) => setNotificationSettings((current) => ({ ...current, quiet_end: event.target.value }))} />
-                </label>
-                <fieldset className="account-offset-field">
-                  <legend>Default reminder times</legend>
-                  {[
-                    [0, 'At due time'],
-                    [15, '15 minutes before'],
-                    [60, '1 hour before'],
-                    [1440, '1 day before'],
-                  ].map(([offset, label]) => (
-                    <label key={offset}>
-                      <input
-                        type="checkbox"
-                        checked={notificationSettings.default_offsets.map(Number).includes(offset)}
-                        onChange={(event) => setNotificationSettings((current) => ({
-                          ...current,
-                          default_offsets: event.target.checked
-                            ? [...new Set([...current.default_offsets.map(Number), offset])].sort((first, second) => first - second)
-                            : current.default_offsets.map(Number).filter((value) => value !== offset),
-                        }))}
-                      />
-                      <span>{label}</span>
+              <div className="notification-settings-grid">
+                <section className="notification-preference-panel" aria-labelledby="notification-delivery-heading">
+                  <div className="notification-preference-heading">
+                    <span>DELIVERY</span>
+                    <h3 id="notification-delivery-heading">Choose your channels</h3>
+                    <p>Turn task reminders on or off for each destination.</p>
+                  </div>
+                  <div className="notification-channel-list">
+                    <label className="notification-setting-row" htmlFor="email-notifications">
+                      <span><strong>Email reminders</strong><small>Receive task updates in your inbox.</small></span>
+                      <input id="email-notifications" type="checkbox" checked={notificationSettings.email_enabled} onChange={(event) => setNotificationSettings((current) => ({ ...current, email_enabled: event.target.checked }))} />
                     </label>
-                  ))}
-                </fieldset>
+                    <label className="notification-setting-row" htmlFor="in-app-notifications">
+                      <span><strong>In-app reminders</strong><small>Show alerts in your workspace.</small></span>
+                      <input id="in-app-notifications" type="checkbox" checked={notificationSettings.in_app_enabled} onChange={(event) => setNotificationSettings((current) => ({ ...current, in_app_enabled: event.target.checked }))} />
+                    </label>
+                  </div>
+                </section>
+
+                <section className="notification-preference-panel" aria-labelledby="notification-timing-heading">
+                  <div className="notification-preference-heading">
+                    <span>TIMING</span>
+                    <h3 id="notification-timing-heading">Set your schedule</h3>
+                    <p>Quiet hours use the timezone saved in your profile.</p>
+                  </div>
+                  <label className="notification-setting-row notification-digest-toggle" htmlFor="digest-enabled">
+                    <span><strong>Daily digest</strong><small>A morning summary of due and overdue tasks.</small></span>
+                    <input id="digest-enabled" type="checkbox" checked={notificationSettings.digest_enabled} onChange={(event) => setNotificationSettings((current) => ({ ...current, digest_enabled: event.target.checked }))} />
+                  </label>
+                  <div className="notification-time-grid">
+                    {notificationSettings.digest_enabled && (
+                      <label className="notification-time-field" htmlFor="digest-time">
+                        <span>Send digest at</span>
+                        <input id="digest-time" type="time" value={notificationSettings.digest_time} onChange={(event) => setNotificationSettings((current) => ({ ...current, digest_time: event.target.value }))} />
+                      </label>
+                    )}
+                    <label className="notification-time-field" htmlFor="quiet-start">
+                      <span>Quiet hours start</span>
+                      <input id="quiet-start" type="time" value={notificationSettings.quiet_start} onChange={(event) => setNotificationSettings((current) => ({ ...current, quiet_start: event.target.value }))} />
+                    </label>
+                    <label className="notification-time-field" htmlFor="quiet-end">
+                      <span>Quiet hours end</span>
+                      <input id="quiet-end" type="time" value={notificationSettings.quiet_end} onChange={(event) => setNotificationSettings((current) => ({ ...current, quiet_end: event.target.value }))} />
+                    </label>
+                  </div>
+                </section>
+
+                <section className="notification-preference-panel notification-defaults-panel" aria-labelledby="notification-defaults-heading">
+                  <div className="notification-preference-heading">
+                    <span>NEW TASKS</span>
+                    <h3 id="notification-defaults-heading">Default reminder times</h3>
+                    <p>Choose when reminders are added to tasks you create.</p>
+                  </div>
+                  <fieldset className="notification-offset-options">
+                    <legend className="visually-hidden">Default reminder times</legend>
+                    {[
+                      [0, 'At due time'],
+                      [15, '15 minutes before'],
+                      [60, '1 hour before'],
+                      [1440, '1 day before'],
+                    ].map(([offset, label]) => (
+                      <label className="notification-offset-option" key={offset}>
+                        <input
+                          type="checkbox"
+                          checked={notificationSettings.default_offsets.map(Number).includes(offset)}
+                          onChange={(event) => setNotificationSettings((current) => ({
+                            ...current,
+                            default_offsets: event.target.checked
+                              ? [...new Set([...current.default_offsets.map(Number), offset])].sort((first, second) => first - second)
+                              : current.default_offsets.map(Number).filter((value) => value !== offset),
+                          }))}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                </section>
               </div>
               {notificationError && <p className="form-error" role="alert">{notificationError}</p>}
-              <button className="primary-button" type="submit" disabled={notificationBusy || !notificationSettings.default_offsets.length}>
-                {notificationBusy ? 'Saving…' : 'Save reminder preferences'}
-              </button>
+              <div className="notification-settings-footer">
+                <p>These defaults apply to new tasks and can be changed anytime.</p>
+                <button className="primary-button" type="submit" disabled={notificationBusy || !notificationSettings.default_offsets.length}>
+                  {notificationBusy ? 'Saving…' : 'Save preferences'}
+                </button>
+              </div>
               {!notificationSettings.default_offsets.length && <p className="account-inline-hint" role="alert">Select at least one default reminder time.</p>}
             </form>
           )}
         </section>
 
-        <section className="account-card account-actions-card" aria-labelledby="security-heading">
+        <section className="account-card account-actions-card" id="account-access-settings" aria-labelledby="security-heading">
           <div className="account-card-heading"><div><p className="account-eyebrow">SECURITY</p><h2 id="security-heading">Account access</h2><p>End your current session or permanently remove your account and associated tasks.</p></div></div>
           <div className="account-access-actions">
             <button className="secondary-button" type="button" onClick={handleLogout} disabled={busyActions.logout}><FiLogOut aria-hidden="true" /> {busyActions.logout ? 'Signing out…' : 'Log out'}</button>
@@ -433,4 +462,4 @@ function AccountPage() {
   )
 }
 
-export default AccountPage
+export default SettingsPage

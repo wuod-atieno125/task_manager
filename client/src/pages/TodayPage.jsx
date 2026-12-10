@@ -260,10 +260,6 @@ function TodayPage() {
           {startError && <p className="today-plan-error" role="alert">{startError}</p>}
         </section>
 
-        <div className="today-page-links">
-          <Link to="/overdue">Review overdue tasks</Link>
-          <Link to="/reminders">Reminder settings</Link>
-        </div>
       </div>
 
       <button className="today-page-quick-add" type="button" onClick={() => setQuickAddOpen(true)} aria-label="Quick add task">

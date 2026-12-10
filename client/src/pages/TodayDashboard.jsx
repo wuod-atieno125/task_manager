@@ -5,19 +5,14 @@ import {
   FiBell,
   FiCalendar,
   FiCheckCircle,
-  FiCheckSquare,
   FiClock,
   FiCoffee,
   FiEdit3,
-  FiMenu,
   FiPause,
   FiPlay,
   FiPlus,
-  FiRepeat,
   FiRotateCcw,
   FiSearch,
-  FiSettings,
-  FiSun,
   FiTarget,
   FiTrendingUp,
   FiX,
@@ -27,7 +22,7 @@ import { getHabits } from '../services/habitService.js'
 import { getNotificationSettings } from '../services/notificationSettingsService.js'
 import TaskReminderBell from '../components/TaskReminderBell.jsx'
 import QuickAddPanel from '../components/QuickAddPanel.jsx'
-import appLogo from '../Images/logo.jpeg'
+import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
 
 function getDateKey(date = new Date(), timezone = 'Africa/Nairobi') {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -88,7 +83,6 @@ function TodayDashboard({ user }) {
   const timezone = user.timezone || 'Africa/Nairobi'
   const userId = user.id || user.email || user.username
   const focusPlanKey = `task-manager-focus-plan:${userId || 'guest'}`
-  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [quickAddOpen, setQuickAddOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [tasks, setTasks] = useState([])
@@ -114,22 +108,6 @@ function TodayDashboard({ user }) {
     try { return localStorage.getItem('task-manager-daily-intention') || '' } catch { return '' }
   })
   const weekDays = useMemo(() => getWeekDays(timezone), [timezone])
-
-  useEffect(() => {
-    if (!sidebarOpen) return undefined
-    function closeOnEscape(event) {
-      if (event.key === 'Escape') setSidebarOpen(false)
-    }
-    function closeOnResize() {
-      if (window.innerWidth > 760) setSidebarOpen(false)
-    }
-    window.addEventListener('keydown', closeOnEscape)
-    window.addEventListener('resize', closeOnResize)
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape)
-      window.removeEventListener('resize', closeOnResize)
-    }
-  }, [sidebarOpen])
 
   useEffect(() => {
     let active = true
@@ -305,35 +283,15 @@ function TodayDashboard({ user }) {
   }
 
   return (
-    <div className="today-dashboard">
-      {sidebarOpen && <button className="today-sidebar-backdrop" type="button" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
-      <aside className={`today-sidebar${sidebarOpen ? ' is-open' : ''}`} aria-label="Main navigation">
-        <Link className="today-sidebar-brand" to="/" aria-label="Jipange360 home" onClick={() => setSidebarOpen(false)}>
-          <img src={appLogo} alt="" /><span>Jipange<span>360</span></span>
-        </Link>
-        <nav className="today-sidebar-nav" aria-label="Primary navigation">
-          <Link className={location.pathname === '/today' ? 'is-active' : ''} to="/today" aria-current={location.pathname === '/today' ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><FiSun aria-hidden="true" /><span>Today</span></Link>
-          <Link className={location.pathname === '/tasks' ? 'is-active' : ''} to="/tasks" onClick={() => setSidebarOpen(false)}><FiCheckSquare aria-hidden="true" /><span>Tasks</span></Link>
-          <Link className={location.pathname === '/calendar' ? 'is-active' : ''} to="/calendar" onClick={() => setSidebarOpen(false)}><FiCalendar aria-hidden="true" /><span>Calendar</span></Link>
-          <Link className={location.pathname === '/habits' ? 'is-active' : ''} to="/habits" onClick={() => setSidebarOpen(false)}><FiRepeat aria-hidden="true" /><span>Habits</span></Link>
-          <a href="#focus-tools" onClick={() => setSidebarOpen(false)}><FiClock aria-hidden="true" /><span>Focus</span></a>
-        </nav>
-        <button className="today-sidebar-add" type="button" onClick={() => { setQuickAddOpen(true); setSidebarOpen(false) }}><FiPlus aria-hidden="true" /><span>Quick add</span></button>
-        <div className="today-sidebar-bottom">
-          <Link to="/account" onClick={() => setSidebarOpen(false)}><FiSettings aria-hidden="true" /><span>Settings</span></Link>
-          <Link className="today-sidebar-profile" to="/account" onClick={() => setSidebarOpen(false)}>
-            {user.profile_picture ? <img src={user.profile_picture} alt="" /> : <span className="today-avatar">{(user.name || user.username || 'J').slice(0, 1).toUpperCase()}</span>}
-            <span><strong>{user.name || user.username || 'My account'}</strong><small>Personal workspace</small></span>
-          </Link>
-        </div>
-      </aside>
-
+    <div className="today-dashboard workspace-page-layout">
+      <WorkspaceSidebar />
       <main className="today-dashboard-main">
         <header className="today-dashboard-header">
-          <button className="today-mobile-menu" type="button" aria-label="Open navigation" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)}><FiMenu aria-hidden="true" /></button>
           <div className="today-heading"><p>{formattedToday}</p><h1>Good {greeting}, {user.name?.trim().split(/\s+/)[0] || user.username || 'there'} <span aria-hidden="true">✦</span></h1></div>
           <div className="today-header-actions">
             <label className="today-search"><FiSearch aria-hidden="true" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tasks..." aria-label="Search tasks" /></label>
+            <a className="today-focus-shortcut" href="#focus-tools"><FiClock aria-hidden="true" /><span>Focus</span></a>
+            <button className="today-quick-add" type="button" onClick={() => setQuickAddOpen(true)}><FiPlus aria-hidden="true" /><span>Quick add</span></button>
             <TaskReminderBell />
           </div>
         </header>
@@ -394,12 +352,12 @@ function TodayDashboard({ user }) {
 
           <div className="today-dashboard-side">
             <section className="today-panel today-reminders-panel" aria-labelledby="today-reminders-heading">
-              <header className="today-panel-header"><div><p className="today-panel-kicker">STAY ONE STEP AHEAD</p><h2 id="today-reminders-heading">Upcoming reminders</h2></div><Link to="/reminders" aria-label="View all reminders"><FiArrowRight aria-hidden="true" /></Link></header>
+              <header className="today-panel-header"><div><p className="today-panel-kicker">STAY ONE STEP AHEAD</p><h2 id="today-reminders-heading">Upcoming reminders</h2></div><Link to="/reminder-list" aria-label="View all reminders"><FiArrowRight aria-hidden="true" /></Link></header>
               {settingsError && <p className="today-inline-error" role="alert">{settingsError}</p>}
               {upcomingReminders.length ? <ul className="today-reminder-list">{upcomingReminders.map((task) => (
                 <li key={task.id}><span className="today-reminder-dot" aria-hidden="true" /><div><Link to="/tasks"><strong>{task.title}</strong></Link><small>{formatDueDate(task.due_date, timezone)}</small></div><span className="today-reminder-channel">{notificationSettings?.email_enabled ? 'Email' : notificationSettings?.in_app_enabled ? 'In-app' : 'Task'}</span></li>
               ))}</ul> : <p className="today-empty-state">No upcoming deadlines. You’re all caught up.</p>}
-              <Link className="today-panel-link" to="/account">Manage reminder settings <FiArrowRight aria-hidden="true" /></Link>
+              <Link className="today-panel-link" to="/settings#reminder-settings">Manage reminder settings <FiArrowRight aria-hidden="true" /></Link>
             </section>
 
             <section className="today-panel today-week-panel" aria-labelledby="today-week-heading">
@@ -445,7 +403,6 @@ function TodayDashboard({ user }) {
           </div>
         </section>
       </main>
-      <button className="today-mobile-quick-add" type="button" onClick={() => setQuickAddOpen(true)} aria-label="Quick add task"><FiPlus aria-hidden="true" /></button>
       {quickAddOpen && <QuickAddPanel timezone={timezone} onClose={closeQuickAdd} onSaved={handleTaskCreated} />}
     </div>
   )

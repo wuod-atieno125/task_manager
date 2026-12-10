@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   FiCheck,
   FiEye,
@@ -22,12 +22,17 @@ const passwordRequirements = [
   { label: 'A symbol', passes: (password) => /[^A-Za-z0-9\s]/.test(password) },
 ]
 
+const reminderOffsets = [
+  { value: 1440, label: '1 day before' },
+  { value: 60, label: '1 hour before' },
+  { value: 15, label: '15 minutes before' },
+  { value: 0, label: 'At due time' },
+]
+
 function RegisterPage() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const verificationToken = searchParams.get('token')
   const { setUser } = useAuth()
-  const [step, setStep] = useState(verificationToken ? 2 : 1)
+  const [step, setStep] = useState(1)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -37,7 +42,8 @@ function RegisterPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [verifyError, setVerifyError] = useState('')
-  const [verifyLoading, setVerifyLoading] = useState(Boolean(verificationToken))
+  const [verifyLoading, setVerifyLoading] = useState(false)
+  const [verificationCode, setVerificationCode] = useState('')
   const [resendLoading, setResendLoading] = useState(false)
   const [verificationMessage, setVerificationMessage] = useState('')
   const [reminderError, setReminderError] = useState('')
@@ -51,32 +57,6 @@ function RegisterPage() {
     digest_time: '07:00',
     default_offsets: [0, 60],
   })
-
-  useEffect(() => {
-    if (!verificationToken) return
-    let active = true
-    setStep(2)
-    setVerifyLoading(true)
-    setVerifyError('')
-    apiRequest('/auth/verify-email', {
-      method: 'POST',
-      body: JSON.stringify({ token: verificationToken }),
-    })
-      .then((response) => {
-        if (!active) return
-        setEmail(response.data.user.email)
-        setUser(response.data.user)
-        setStep(3)
-        navigate('/register', { replace: true })
-      })
-      .catch((requestError) => {
-        if (active) setVerifyError(requestError.message || 'This verification link is invalid or has expired.')
-      })
-      .finally(() => {
-        if (active) setVerifyLoading(false)
-      })
-    return () => { active = false }
-  }, [verificationToken, setUser, navigate])
 
   const passedRequirements = passwordRequirements.filter(({ passes }) => passes(password)).length
   const passwordStrength = password.length === 0
@@ -112,7 +92,9 @@ function RegisterPage() {
       })
 
       setEmail(response.data.email)
-      setVerificationMessage('We sent a secure verification link to your inbox. Open it to continue to reminder setup.')
+      setVerificationCode('')
+      setVerifyError('')
+      setVerificationMessage(response.message || 'We sent a six-digit verification code to your email address.')
       setStep(2)
     } catch (requestError) {
       setError(requestError.message || 'Registration failed. Please try again.')
@@ -121,16 +103,41 @@ function RegisterPage() {
     }
   }
 
+  async function handleVerifyCode(event) {
+    event.preventDefault()
+    setVerifyError('')
+    if (!/^\d{6}$/.test(verificationCode)) {
+      setVerifyError('Enter the six-digit code from your email.')
+      return
+    }
+
+    setVerifyLoading(true)
+    try {
+      const response = await apiRequest('/auth/verify-email', {
+        method: 'POST',
+        body: JSON.stringify({ email, code: verificationCode }),
+      })
+      setUser(response.data.user)
+      setVerificationCode('')
+      setStep(3)
+    } catch (requestError) {
+      setVerifyError(requestError.message || 'Could not verify this code. Request a new one and try again.')
+    } finally {
+      setVerifyLoading(false)
+    }
+  }
+
   async function handleResendVerification() {
     setResendLoading(true)
     setVerifyError('')
     setVerificationMessage('')
+    setVerificationCode('')
     try {
       const response = await apiRequest('/auth/verification/resend', {
         method: 'POST',
         body: JSON.stringify({ email }),
       })
-      setVerificationMessage(response.message || 'If your account needs verification, a new link has been sent.')
+      setVerificationMessage(response.message || 'If your account needs verification, a new code has been sent.')
     } catch (requestError) {
       setVerifyError(requestError.message || 'Could not resend the verification link.')
     } finally {
@@ -337,14 +344,33 @@ function RegisterPage() {
               <section className="register-step-panel" aria-live="polite">
                 <span className="register-step-icon"><FiMail aria-hidden="true" /></span>
                 <h2>Check your inbox</h2>
-                <p>We sent a one-time verification link to <strong>{email}</strong>. The link expires in 24 hours.</p>
-                {verifyLoading && <p role="status">Verifying your email address…</p>}
-                {verifyError && <p className="form-error register-error" role="alert">{verifyError}</p>}
+                <p>Enter the six-digit code sent to <strong>{email}</strong>. The code expires in 10 minutes.</p>
+                <form className="register-code-form" onSubmit={handleVerifyCode}>
+                  <label htmlFor="register-verification-code">Verification code</label>
+                  <input
+                    id="register-verification-code"
+                    className="register-code-input"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    value={verificationCode}
+                    onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                    aria-describedby="register-code-help"
+                    required
+                  />
+                  <small id="register-code-help">Enter all six digits from the email.</small>
+                  {verifyError && <p className="form-error register-error" role="alert">{verifyError}</p>}
+                  <button className="primary-button register-submit" type="submit" disabled={verifyLoading || verificationCode.length !== 6}>
+                    {verifyLoading ? 'Verifying…' : 'Verify email'}
+                  </button>
+                </form>
                 {verificationMessage && <p className="register-step-message" role="status">{verificationMessage}</p>}
-                <button className="primary-button register-submit" type="button" onClick={handleResendVerification} disabled={resendLoading || verifyLoading}>
-                  {resendLoading ? 'Sending…' : 'Resend verification link'}
+                <button className="register-text-button" type="button" onClick={handleResendVerification} disabled={resendLoading || verifyLoading}>
+                  {resendLoading ? 'Sending new code…' : 'Resend code'}
                 </button>
-                <button className="register-text-button" type="button" onClick={() => { setStep(1); setVerifyError(''); setVerificationMessage('') }} disabled={resendLoading || verifyLoading}>
+                <button className="register-text-button" type="button" onClick={() => { setStep(1); setEmail(''); setVerifyError(''); setVerificationMessage('') }} disabled={resendLoading || verifyLoading}>
                   Use a different email
                 </button>
               </section>
@@ -371,6 +397,34 @@ function RegisterPage() {
                     <input id="register-digest-time" type="time" value={reminderSettings.digest_time} onChange={(event) => setReminderSettings((current) => ({ ...current, digest_time: event.target.value }))} />
                   </label>
                 )}
+                <fieldset className="register-reminder-fieldset">
+                  <legend>Quiet hours</legend>
+                  <p>Do not send reminders during these hours.</p>
+                  <div className="register-quiet-hours">
+                    <label htmlFor="register-quiet-start">Start<input id="register-quiet-start" type="time" value={reminderSettings.quiet_start} onChange={(event) => setReminderSettings((current) => ({ ...current, quiet_start: event.target.value }))} /></label>
+                    <label htmlFor="register-quiet-end">End<input id="register-quiet-end" type="time" value={reminderSettings.quiet_end} onChange={(event) => setReminderSettings((current) => ({ ...current, quiet_end: event.target.value }))} /></label>
+                  </div>
+                </fieldset>
+                <fieldset className="register-reminder-fieldset">
+                  <legend>Task reminder timing</legend>
+                  <div className="register-reminder-offsets">
+                    {reminderOffsets.map(({ value, label }) => (
+                      <label key={value}>
+                        <input
+                          type="checkbox"
+                          checked={reminderSettings.default_offsets.includes(value)}
+                          onChange={(event) => setReminderSettings((current) => ({
+                            ...current,
+                            default_offsets: event.target.checked
+                              ? [...new Set([...current.default_offsets, value])].sort((a, b) => b - a)
+                              : current.default_offsets.filter((offset) => offset !== value),
+                          }))}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 {reminderError && <p className="form-error register-error" role="alert">{reminderError}</p>}
                 <button className="primary-button register-submit" type="submit" disabled={reminderLoading}>
                   {reminderLoading ? 'Saving preferences…' : 'Save preferences and continue'}

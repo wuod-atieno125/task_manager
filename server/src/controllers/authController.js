@@ -3,12 +3,11 @@
 const authServices = require('../services/authServices');
 const asyncHandler = require('../utils/asyncHandler');
 
-
 const register = asyncHandler(async (req, res) => {
   const user = await authServices.registerUser(req.body);
   try {
-    const token = await authServices.createEmailVerification(user.id);
-    await authServices.sendVerificationEmail(user, token);
+    const code = await authServices.createEmailVerificationCode(user.id);
+    await authServices.sendVerificationEmail(user, code);
   } catch (error) {
     try {
       await authServices.deleteUnverifiedUser(user.id);
@@ -19,13 +18,13 @@ const register = asyncHandler(async (req, res) => {
   }
   res.status(201).json({
     status: 'success',
-    message: 'Account created. Verify your email address to continue.',
+    message: 'Account created. Enter the verification code sent to your email address.',
     data: { email: user.email },
   });
 });
 
 const verifyEmail = asyncHandler(async (req, res) => {
-  const user = await authServices.verifyEmail(req.body?.token);
+  const user = await authServices.verifyEmail(req.body?.email, req.body?.code);
   req.session.regenerate((error) => {
     if (error) {
       return res.status(500).json({
@@ -46,7 +45,23 @@ const resendVerification = asyncHandler(async (req, res) => {
   await authServices.resendVerificationEmail(req.body?.email);
   res.status(200).json({
     status: 'success',
-    message: 'If that account needs verification, a new link has been sent.',
+    message: 'If that account needs verification, a new six-digit code has been sent.',
+  });
+});
+
+const requestPasswordRecovery = asyncHandler(async (req, res) => {
+  await authServices.requestPasswordRecovery(req.body?.email);
+  res.status(200).json({
+    status: 'success',
+    message: 'If an account exists for that email, a six-digit recovery code has been sent.',
+  });
+});
+
+const resetPasswordWithCode = asyncHandler(async (req, res) => {
+  await authServices.resetPasswordWithCode(req.body);
+  res.status(200).json({
+    status: 'success',
+    message: 'Password reset successfully. Please sign in with your new password.',
   });
 });
 
@@ -134,6 +149,8 @@ module.exports = {
   register,
   verifyEmail,
   resendVerification,
+  requestPasswordRecovery,
+  resetPasswordWithCode,
   login,
   logout,
   getCurrentUser,
