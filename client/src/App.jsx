@@ -21,7 +21,6 @@ import SiteFooter from './components/SiteFooter.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import SessionTimeout from './components/SessionTimeout.jsx'
-import watermark from './Images/Logo.jpeg'
 import './App.css'
 
 function App() {
@@ -52,12 +51,6 @@ function App() {
     <AuthProvider>
       <ErrorBoundary>
       <div className={`site-layout${location.pathname === '/register' ? ' site-layout-register' : ''}`}>
-        <img
-          className="app-watermark"
-          src={watermark}
-          alt=""
-          aria-hidden="true"
-        />
         <SessionTimeout />
         <div className="site-content">
           <Routes>

@@ -142,7 +142,8 @@ async function loginUser({email, password}){
     throw accountError('Verify your email address before signing in.', 403);
   }
 
-  const { password_hash, ...safeUser } = user;
+  const safeUser = { ...user };
+  delete safeUser.password_hash;
 
   return safeUser;
 }

@@ -1,6 +1,5 @@
 
 const taskServices = require('../services/taskServices');
-const asyncHandler = require('../utils/asyncHandler');
 
 function getTaskId(value) {
   const taskId = Number(value);

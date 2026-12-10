@@ -1,9 +1,6 @@
 
 
 :root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
-
   color: #102b4c;
   background: #f8fafc;
 
@@ -14,11 +11,10 @@
 
   --primary: #0e8077;
   --primary-hover: #096960;
-  --brand-rose: #0e8077;
   --text-heading: #102b4c;
   --text-muted: #52657e;
   --border: #dce5ef;
-  --surface: #ffffff;
+  --surface: #442a63;
   --focus: #70c9bb;
   --brand-canvas: #f4f7fb;
   --brand-soft: #e3f7f3;

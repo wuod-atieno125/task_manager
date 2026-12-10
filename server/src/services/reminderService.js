@@ -1,9 +1,5 @@
 const pool = require('../config/database');
 
-function escapeKey(value) {
-  return String(value).replace(/[^a-zA-Z0-9_-]/g, '_');
-}
-
 function localTimeParts(date, timezone) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: timezone,
@@ -126,8 +122,8 @@ async function snooze(userId, reminderId, minutes) {
   try {
     await client.query('BEGIN');
     const old = await client.query(`
-      SELECT r.*, t.title, t.status, t.deleted_at, t.due_at, t.due_date
-      FROM reminders r JOIN tasks t ON t.id=r.task_id
+      SELECT r.*
+      FROM reminders r
       WHERE r.id=$1 AND r.user_id=$2
       FOR UPDATE
     `, [reminderId, userId]);
@@ -136,7 +132,6 @@ async function snooze(userId, reminderId, minutes) {
     await client.query("UPDATE reminders SET status='snoozed',cancelled_at=now() WHERE id=$1", [reminderId]);
     const reminder = old.rows[0];
     const remindAt = new Date(Date.now() + minutes * 60 * 1000);
-    const due = reminder.due_at || reminder.due_date;
     const key = `${reminder.task_id}:snooze:${minutes}:${reminder.id}:${remindAt.toISOString()}`;
     const { rows } = await client.query(`
       INSERT INTO reminders (task_id,user_id,remind_at,offset_minutes,channel,status,idempotency_key)

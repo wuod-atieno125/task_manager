@@ -10,7 +10,7 @@ const { rrulestr } = require('rrule');
 const router = express.Router();
 
 router.get('/settings/notifications', asyncHandler(async (req, res) => {
-  const { rows } = await pool.query(
+  await pool.query(
     'INSERT INTO notification_preferences (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING',
     [req.session.userId]);
   const result = await pool.query('SELECT * FROM notification_preferences WHERE user_id=$1', [req.session.userId]);
