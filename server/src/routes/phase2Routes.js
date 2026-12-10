@@ -162,11 +162,16 @@ router.get('/tasks/overdue', asyncHandler(async (req,res)=>{
 router.post('/tasks/overdue/move-to-tomorrow', requireTrustedOrigin, asyncHandler(async (req,res)=>{
   const taskIds=Array.isArray(req.body?.taskIds)?req.body.taskIds.map(Number).filter(Number.isInteger):[];
   if(!taskIds.length) throw Object.assign(new Error('At least one task is required.'),{statusCode:400});
+  const user=await pool.query('SELECT timezone FROM users WHERE id=$1',[req.session.userId]);
+  const timezone=user.rows[0]?.timezone||'Africa/Nairobi';
+  const tomorrow=new Date(`${getToday(timezone)}T00:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
+  const dueDate=tomorrow.toISOString().slice(0,10);
   const {rows}=await pool.query(`
-    UPDATE tasks SET due_date=(due_date+1),updated_at=now()
+    UPDATE tasks SET due_date=$3::date,updated_at=now()
     WHERE user_id=$1 AND id=ANY($2::int[]) AND status='pending' AND deleted_at IS NULL
     RETURNING id,title,due_date
-  `,[req.session.userId,taskIds]);
+  `,[req.session.userId,taskIds,dueDate]);
   for (const task of rows) {
     await pool.query(`
       INSERT INTO task_activity(task_id,user_id,action,to_json)

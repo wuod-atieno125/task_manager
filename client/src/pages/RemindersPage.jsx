@@ -115,11 +115,13 @@ function RemindersPage() {
         <header className="reminders-header">
           <div className="reminders-header-icon"><FiBell aria-hidden="true" /></div>
           <p className="reminders-eyebrow">DEADLINES AND FOLLOW-UPS</p>
-          <h1>Reminders</h1>
-          <p className="reminders-intro">A focused view of deadlines that need attention now and the work arriving next.</p>
+          <h1>Task reminders</h1>
+          <p className="reminders-intro">Review deadlines that need attention now and the work arriving next.</p>
           <div className="reminders-header-links">
             <Link to="/dashboard"><FiHome aria-hidden="true" /> Dashboard</Link>
             <Link to="/tasks"><FiArrowRight aria-hidden="true" /> All tasks</Link>
+            <Link to="/reminders"><FiBell aria-hidden="true" /> Settings</Link>
+            <Link to="/overdue"><FiAlertCircle aria-hidden="true" /> Recovery</Link>
           </div>
         </header>
 

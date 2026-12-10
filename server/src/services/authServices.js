@@ -1,14 +1,25 @@
 
 const bycript = require('bcrypt');
+const crypto = require('node:crypto');
 
 const userRepository = require('../repositories/userRepository');
+const pool = require('../config/database');
+
+function assertVerificationEmailConfigured() {
+  if (!process.env.EMAIL_PROVIDER_API_KEY) {
+    throw accountError('Email verification is not configured. Set EMAIL_PROVIDER_API_KEY before registering.', 503);
+  }
+  if (process.env.NODE_ENV === 'production' && !process.env.CLIENT_ORIGIN) {
+    throw accountError('Email verification is not configured. Set CLIENT_ORIGIN before registering.', 503);
+  }
+}
 
 function validatePassword(password) {
   if (typeof password !== 'string') {
     throw accountError('Password is required.', 400);
   }
   if (
-    password.length < 10 ||
+    password.length < 8 ||
     password.length > 72 ||
     Buffer.byteLength(password, 'utf8') > 72 ||
     !/[A-Za-z]/.test(password) ||
@@ -16,7 +27,7 @@ function validatePassword(password) {
     !/[^A-Za-z0-9\s]/.test(password)
   ) {
     throw accountError(
-      'Password must be 10-72 characters, fit within 72 bytes, and include letters, digits, and special characters.',
+      'Password must be 8-72 characters, fit within 72 bytes, and include letters, digits, and special characters.',
       400
     );
   }
@@ -74,6 +85,7 @@ async function registerUser(userData = {}) {
   if (termsAccepted !== true) {
     throw accountError('You must agree to the Terms and Privacy Policy.', 400);
   }
+  assertVerificationEmailConfigured();
 
   // Prevent duplicate accounts
   const existingUser =
@@ -130,12 +142,118 @@ async function loginUser({email, password}){
     throw error;
   }
 
+  if (!user.email_verified) {
+    throw accountError('Verify your email address before signing in.', 403);
+  }
+
   const { password_hash, ...safeUser } = user;
 
   return safeUser;
 }
 async function getUserById(id) {
   return await userRepository.findUserById(id);
+}
+
+async function sendVerificationEmail(user, token) {
+  const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+  const verificationUrl = new URL('/register', clientOrigin);
+  verificationUrl.searchParams.set('token', token);
+  const safeEmail = user.email.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
+  let response;
+  try {
+    response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.EMAIL_PROVIDER_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM || 'Jipange360 <onboarding@resend.dev>',
+        to: [user.email],
+        subject: 'Verify your Jipange360 email',
+        text: `Verify your email address to finish creating your Jipange360 account: ${verificationUrl}`,
+        html: `<p>Verify your email address to finish creating your Jipange360 account.</p><p><a href="${verificationUrl}">Verify email address</a></p><p>This link expires in 24 hours. If you did not request this account, ignore this email sent to ${safeEmail}.</p>`,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (error) {
+    console.error('Email verification delivery request failed:', error.message);
+    throw accountError('Could not send the verification email. Check your email provider settings and try again.', 503);
+  }
+  if (!response.ok) {
+    console.error(`Email verification delivery failed with status ${response.status}.`);
+    throw accountError('Could not send the verification email. Check your email provider settings and try again.', 503);
+  }
+}
+
+async function createEmailVerification(userId) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  await pool.query(
+    `INSERT INTO email_verification_tokens (user_id, token_hash, expires_at)
+     VALUES ($1, $2, now() + interval '24 hours')`,
+    [userId, crypto.createHash('sha256').update(token).digest('hex')]
+  );
+  return token;
+}
+
+async function resendVerificationEmail(email) {
+  if (typeof email !== 'string' || !email.trim()) {
+    throw accountError('Email is required.', 400);
+  }
+  assertVerificationEmailConfigured();
+  const user = await userRepository.findUserByEmailForVerification(email.trim().toLowerCase());
+  if (!user || user.email_verified) return;
+  const token = await createEmailVerification(user.id);
+  await sendVerificationEmail(user, token);
+}
+
+async function verifyEmail(token) {
+  if (typeof token !== 'string' || token.length < 32 || token.length > 128) {
+    throw accountError('This verification link is invalid or has expired. Request a new email link.', 400);
+  }
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const client = await pool.connect();
+  let userId;
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `SELECT user_id FROM email_verification_tokens
+       WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
+       FOR UPDATE`,
+      [tokenHash]
+    );
+    if (!rows[0]) {
+      throw accountError('This verification link is invalid or has expired. Request a new email link.', 400);
+    }
+    userId = rows[0].user_id;
+    await client.query(
+      'UPDATE users SET email_verified = true WHERE id = $1 AND email_verified = false',
+      [userId]
+    );
+    await client.query(
+      'UPDATE email_verification_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL',
+      [userId]
+    );
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+  const user = await userRepository.findUserById(userId);
+  if (!user) throw accountError('The account for this verification link no longer exists.', 404);
+  return user;
+}
+
+async function deleteUnverifiedUser(userId) {
+  return userRepository.deleteUnverifiedUser(userId);
 }
 
 function accountError(message, statusCode) {
@@ -247,6 +365,11 @@ module.exports = {
   registerUser,
   loginUser,
   getUserById,
+  createEmailVerification,
+  resendVerificationEmail,
+  verifyEmail,
+  sendVerificationEmail,
+  deleteUnverifiedUser,
   updateProfile,
   updatePassword,
   deleteAccount,

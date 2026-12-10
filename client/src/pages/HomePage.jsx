@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
 import TodayDashboard from './TodayDashboard.jsx'
-import { FiArrowRight, FiBell, FiCheckCircle, FiCheckSquare, FiDollarSign, FiList, FiRepeat, FiSun, FiTrendingUp, FiZap } from 'react-icons/fi'
+import { FiArrowRight, FiCheckCircle, FiCheckSquare, FiTrendingUp } from 'react-icons/fi'
 import appLogo from '../Images/logo.jpeg'
 
 function HomePage() {
@@ -32,7 +32,7 @@ function HomePage() {
             <p className="eyebrow">FOR STUDENTS AND YOUNG PROFESSIONALS</p>
             <h1>Plan your day.<br /><span>Manage everything.</span><br />Move forward.</h1>
               <p className="welcome-description">
-              Keep your tasks, deadlines, and daily plan in one place. Get email and in-app reminders, then make steady progress at a pace that works for you.
+              Jipange360 helps you avoid missing what matters: reminders by email and in-app, a Today plan that fits your hours, and a calm way back when deadlines slip.
             </p>
             <div className="welcome-actions">
               <Link className="primary-button" to="/register">Start planning <FiArrowRight aria-hidden="true" /></Link>
@@ -45,21 +45,19 @@ function HomePage() {
             <div className="landing-visual-orb landing-visual-orb-one" />
             <div className="landing-visual-orb landing-visual-orb-two" />
             <div className="hero-preview" role="group" aria-label="Example task dashboard">
-              <div className="preview-topline"><span>MY WORKSPACE</span><span className="preview-live-dot">YOUR DAY, IN FOCUS</span></div>
+              <div className="preview-topline"><span>TODAY · 4H AVAILABLE</span><span className="preview-live-dot">YOUR PLAN</span></div>
               <div className="preview-heading">
                 <span className="preview-icon"><FiCheckSquare aria-hidden="true" /></span>
                 <div>
-                  <strong>Today’s priorities</strong>
-                  <span>Plan clearly. Move steadily.</span>
+                  <strong>Start with these tasks</strong>
+                  <span>In priority order</span>
                 </div>
-                <span className="preview-count">2 / 5</span>
+                <span className="preview-count">4h</span>
               </div>
-              <div className="preview-progress-label"><span>Daily progress</span><strong>40%</strong></div>
-              <div className="preview-progress"><span /></div>
-              <div className="preview-task is-complete"><span className="preview-check">✓</span><span>Choose today’s priority</span><small>DONE</small></div>
-              <div className="preview-task is-complete"><span className="preview-check">✓</span><span>Set a realistic schedule</span><small>DONE</small></div>
-              <div className="preview-task"><span className="preview-check" /><span>Make progress on the big task</span><small className="preview-due">UP NEXT</small></div>
-              <div className="preview-bottom"><span><i /> 2 priorities complete</span><span>One step at a time <FiArrowRight aria-hidden="true" /></span></div>
+              <div className="preview-task"><span className="preview-check" /><span><strong>Submit CAT 2 assignment</strong><small>Due 5:00 PM · High</small></span><small className="preview-due">WHY FIRST?</small></div>
+              <div className="preview-task"><span className="preview-check" /><span><strong>Pay KPLC bill</strong><small>KSh 2,400 · Reminder at 4:00 PM</small></span><small className="preview-due">IN-APP</small></div>
+              <div className="preview-task"><span className="preview-check" /><span><strong>Revise Chapter 4</strong><small>Tomorrow · 120 min</small></span></div>
+              <div className="preview-bottom"><span><i /> A plan that fits your day</span><span>Keep moving <FiArrowRight aria-hidden="true" /></span></div>
             </div>
             <div className="landing-float-card"><span className="landing-float-icon"><FiTrendingUp aria-hidden="true" /></span><span><strong>Making progress</strong><small>Every task counts</small></span><FiCheckCircle aria-hidden="true" /></div>
           </div>
@@ -67,67 +65,45 @@ function HomePage() {
 
         <section className="features-section" id="features">
           <div className="features-intro">
-            <p className="eyebrow">YOUR DAY, MADE CLEARER</p>
-            <h2>From scattered to steady</h2>
-            <p>Keep the details organized and your attention on the work that matters—one manageable step at a time.</p>
+            <h2>Everything in one connected place</h2>
           </div>
 
           <div className="features-grid landing-features-grid">
             <article className="feature-card">
-              <span className="feature-icon"><FiSun aria-hidden="true" /></span>
-              <h3>Plan a realistic day</h3>
-              <p>Shape a Today plan around available time, due dates, and the work that matters most.</p>
+              <h3>Reminders that find you</h3>
+              <p>Email and in-app reminders arrive when the browser is closed, with quiet hours and snooze.</p>
             </article>
 
             <article className="feature-card">
-              <span className="feature-icon"><FiBell aria-hidden="true" /></span>
-              <h3>Stay ahead of deadlines</h3>
-              <p>Get reminders, review overdue work, and calmly reschedule what needs more time.</p>
+              <h3>A plan that fits your day</h3>
+              <p>Tell us how much time you have. We suggest the tasks that matter most and explain each choice.</p>
             </article>
 
             <article className="feature-card">
-              <span className="feature-icon"><FiZap aria-hidden="true" /></span>
-              <h3>Capture tasks naturally</h3>
-              <p>Write a quick note in everyday language and preview its due date and priority.</p>
+              <h3>Recover without guilt</h3>
+              <p>Missed something? Choose Do today, Reschedule, or Drop. Nothing is lost without your decision.</p>
             </article>
-
-            <article className="feature-card">
-              <span className="feature-icon"><FiRepeat aria-hidden="true" /></span>
-              <h3>Make routines repeat</h3>
-              <p>Set up daily, weekly, or monthly tasks so regular responsibilities stay on track.</p>
-            </article>
-
-            <article className="feature-card">
-              <span className="feature-icon"><FiList aria-hidden="true" /></span>
-              <h3>Start with a template</h3>
-              <p>Use ready-made task sets for study, job applications, events, and recurring routines.</p>
-            </article>
-
-            <article className="feature-card">
-              <span className="feature-icon"><FiDollarSign aria-hidden="true" /></span>
-              <h3>Keep obligations visible</h3>
-              <p>Attach amounts to tasks, review upcoming cash obligations, and mark payments complete.</p>
-            </article>
-
           </div>
         </section>
 
         <section className="landing-how-section" id="how-it-works" aria-labelledby="landing-how-heading">
           <div className="features-intro">
-            <p className="eyebrow">A PRACTICAL WORKFLOW</p>
-            <h2 id="landing-how-heading">Everything in one connected place</h2>
+            <h2 id="landing-how-heading">How it works</h2>
           </div>
           <ol className="landing-how-steps">
-            <li><span>1</span><strong>Capture</strong><p>Write a task in a few words, then confirm the details.</p></li>
-            <li><span>2</span><strong>Plan</strong><p>Choose priorities that fit the time you have today.</p></li>
-            <li><span>3</span><strong>Get reminded</strong><p>Choose email or in-app reminders, with quiet hours.</p></li>
-            <li><span>4</span><strong>Keep momentum</strong><p>Track routines, focus sessions, and completed work.</p></li>
+            <li><span>1</span><strong>Capture</strong><p>Type a phrase like pay KPLC Friday 5pm high.</p></li>
+            <li><span>2</span><strong>Plan</strong><p>Get a realistic list for the time you have.</p></li>
+            <li><span>3</span><strong>Get reminded</strong><p>Choose email, in-app, or both.</p></li>
+            <li><span>4</span><strong>Review</strong><p>A weekly summary shows what moved forward.</p></li>
           </ol>
         </section>
 
-        <section className="landing-bottom-cta">
-          <div><p className="eyebrow">START SMALL. BUILD MOMENTUM.</p><h2>Give your next great idea a clear first step.</h2></div>
-          <Link className="primary-button" to="/register">Get started <FiArrowRight aria-hidden="true" /></Link>
+        <section className="landing-reminder-band">
+          <div>
+            <h2>Reminders that respect your choices</h2>
+            <p>Choose email or in-app reminders, set quiet hours, and snooze when you need more time.</p>
+          </div>
+          <div className="landing-message-preview"><small>Jipange360</small><span>Your reminder preferences stay in your control.</span></div>
         </section>
       </main>
 

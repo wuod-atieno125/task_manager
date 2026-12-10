@@ -10,6 +10,9 @@ import TasksPage from './pages/TasksPage.jsx'
 import AccountPage from './pages/AccountPage.jsx'
 import CalendarPage from './pages/CalendarPage.jsx'
 import RemindersPage from './pages/RemindersPage.jsx'
+import ReminderSettingsPage from './pages/ReminderSettingsPage.jsx'
+import OverdueRecoveryPage from './pages/OverdueRecoveryPage.jsx'
+import TodayPage from './pages/TodayPage.jsx'
 import HabitsPage from './pages/HabitsPage.jsx'
 import AboutPage from './pages/AboutPage.jsx'
 import SiteFooter from './components/SiteFooter.jsx'
@@ -34,6 +37,9 @@ function App() {
       '/about': 'About',
       '/account': 'Account',
       '/dashboard': 'Dashboard',
+      '/today': 'Today',
+      '/overdue': 'Overdue recovery',
+      '/reminder-list': 'Task reminders',
     }
     document.title = `${titles[location.pathname] || 'Page not found'} | Jipange360`
   }, [location.pathname])
@@ -63,7 +69,10 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/tasks" element={<TasksPage />} />
               <Route path="/calendar" element={<CalendarPage />} />
-              <Route path="/reminders" element={<RemindersPage />} />
+              <Route path="/reminders" element={<ReminderSettingsPage />} />
+              <Route path="/reminder-list" element={<RemindersPage />} />
+              <Route path="/overdue" element={<OverdueRecoveryPage />} />
+              <Route path="/today" element={<TodayPage />} />
               <Route path="/account" element={<AccountPage />} />
               <Route path="/dashboard" element={<HomePage />} />
             </Route>

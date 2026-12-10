@@ -3,7 +3,7 @@ import { FiBarChart2, FiBell, FiCalendar, FiCheckSquare, FiMoreHorizontal, FiSun
 import appLogo from '../Images/logo.jpeg'
 
 const destinations = [
-  { to: '/', label: 'Today', icon: FiSun },
+  { to: '/today', label: 'Today', icon: FiSun },
   { to: '/dashboard', label: 'Dashboard', icon: FiBarChart2 },
   { to: '/tasks', label: 'My tasks', icon: FiCheckSquare },
   { to: '/calendar', label: 'Calendar', icon: FiCalendar },
@@ -13,7 +13,7 @@ const destinations = [
 ]
 
 const mobileDestinations = [
-  { to: '/', label: 'Today', icon: FiSun },
+  { to: '/today', label: 'Today', icon: FiSun },
   { to: '/tasks', label: 'Tasks', icon: FiCheckSquare },
   { to: '/calendar', label: 'Calendar', icon: FiCalendar },
   { to: '/habits', label: 'Habits', icon: FiTarget },
@@ -33,6 +33,8 @@ function WorkspaceSidebar() {
         <p className="workspace-sidebar-label">WORKSPACE</p>
         {destinations.map(({ to, label, icon: Icon }) => {
           const active = pathname === to
+            || (label === 'Today' && pathname === '/')
+            || (label === 'Reminders' && pathname === '/reminder-list')
           return (
             <Link key={to} className={active ? 'is-active' : undefined} to={to} aria-current={active ? 'page' : undefined} aria-label={label} title={label}>
               <Icon aria-hidden="true" /><span>{label}</span>
@@ -42,7 +44,7 @@ function WorkspaceSidebar() {
       </nav>
       <nav className="workspace-mobile-nav" aria-label="Mobile navigation">
         {mobileDestinations.map(({ to, label, icon: Icon }) => {
-          const active = pathname === to || (label === 'More' && pathname === '/reminders')
+          const active = pathname === to || (label === 'More' && ['/reminders', '/reminder-list', '/overdue'].includes(pathname))
           return (
             <Link key={label} className={active ? 'is-active' : undefined} to={to} aria-current={active ? 'page' : undefined} aria-label={label}>
               <Icon aria-hidden="true" /><span>{label}</span>

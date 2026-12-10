@@ -1,10 +1,9 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   FiCheck,
   FiEye,
   FiEyeOff,
-  FiGlobe,
   FiLock,
   FiMail,
   FiUser,
@@ -13,9 +12,11 @@ import { apiRequest } from '../services/api.js'
 import { useAuth } from '../context/useAuth.js'
 import { isStrongPassword, passwordPolicyMessage } from '../services/passwordPolicy.js'
 import { getBrowserTimezone, timezoneOptions } from '../services/timezones.js'
+import TimezoneSelect from '../components/TimezoneSelect.jsx'
+import { updateNotificationSettings } from '../services/notificationSettingsService.js'
 
 const passwordRequirements = [
-  { label: '10+ characters', passes: (password) => password.length >= 10 },
+  { label: '8+ characters', passes: (password) => password.length >= 8 },
   { label: 'A letter', passes: (password) => /[A-Za-z]/.test(password) },
   { label: 'A number', passes: (password) => /\d/.test(password) },
   { label: 'A symbol', passes: (password) => /[^A-Za-z0-9\s]/.test(password) },
@@ -23,7 +24,10 @@ const passwordRequirements = [
 
 function RegisterPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const verificationToken = searchParams.get('token')
   const { setUser } = useAuth()
+  const [step, setStep] = useState(verificationToken ? 2 : 1)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -32,6 +36,47 @@ function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [verifyError, setVerifyError] = useState('')
+  const [verifyLoading, setVerifyLoading] = useState(Boolean(verificationToken))
+  const [resendLoading, setResendLoading] = useState(false)
+  const [verificationMessage, setVerificationMessage] = useState('')
+  const [reminderError, setReminderError] = useState('')
+  const [reminderLoading, setReminderLoading] = useState(false)
+  const [reminderSettings, setReminderSettings] = useState({
+    email_enabled: true,
+    in_app_enabled: true,
+    quiet_start: '22:00',
+    quiet_end: '06:00',
+    digest_enabled: true,
+    digest_time: '07:00',
+    default_offsets: [0, 60],
+  })
+
+  useEffect(() => {
+    if (!verificationToken) return
+    let active = true
+    setStep(2)
+    setVerifyLoading(true)
+    setVerifyError('')
+    apiRequest('/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify({ token: verificationToken }),
+    })
+      .then((response) => {
+        if (!active) return
+        setEmail(response.data.user.email)
+        setUser(response.data.user)
+        setStep(3)
+        navigate('/register', { replace: true })
+      })
+      .catch((requestError) => {
+        if (active) setVerifyError(requestError.message || 'This verification link is invalid or has expired.')
+      })
+      .finally(() => {
+        if (active) setVerifyLoading(false)
+      })
+    return () => { active = false }
+  }, [verificationToken, setUser, navigate])
 
   const passedRequirements = passwordRequirements.filter(({ passes }) => passes(password)).length
   const passwordStrength = password.length === 0
@@ -50,6 +95,10 @@ function RegisterPage() {
       setError(passwordPolicyMessage)
       return
     }
+    if (!timezoneOptions.some((option) => option.value === timezone)) {
+      setError('Choose a valid timezone from the search results.')
+      return
+    }
     if (!termsAccepted) {
       setError('Please agree to the Terms and Privacy Policy to create your account.')
       return
@@ -62,12 +111,44 @@ function RegisterPage() {
         body: JSON.stringify({ name, email, password, timezone, termsAccepted }),
       })
 
-      setUser(response.data.user)
-      navigate('/', { replace: true })
+      setEmail(response.data.email)
+      setVerificationMessage('We sent a secure verification link to your inbox. Open it to continue to reminder setup.')
+      setStep(2)
     } catch (requestError) {
       setError(requestError.message || 'Registration failed. Please try again.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleResendVerification() {
+    setResendLoading(true)
+    setVerifyError('')
+    setVerificationMessage('')
+    try {
+      const response = await apiRequest('/auth/verification/resend', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      })
+      setVerificationMessage(response.message || 'If your account needs verification, a new link has been sent.')
+    } catch (requestError) {
+      setVerifyError(requestError.message || 'Could not resend the verification link.')
+    } finally {
+      setResendLoading(false)
+    }
+  }
+
+  async function handleSaveReminders(event) {
+    event.preventDefault()
+    setReminderLoading(true)
+    setReminderError('')
+    try {
+      await updateNotificationSettings(reminderSettings)
+      navigate('/today', { replace: true })
+    } catch (requestError) {
+      setReminderError(requestError.message || 'Could not save your reminder preferences.')
+    } finally {
+      setReminderLoading(false)
     }
   }
 
@@ -114,15 +195,32 @@ function RegisterPage() {
 
           <section className="auth-card register-card" aria-labelledby="register-heading">
             <ol className="register-steps" aria-label="Account setup steps">
-              <li className="is-current" aria-current="step"><span>1</span> Account</li>
-              <li><span>2</span> Verify email</li>
-              <li><span>3</span> Reminders</li>
+              {['Account', 'Verify email', 'Reminders'].map((label, index) => {
+                const stepNumber = index + 1
+                return (
+                  <li
+                    className={stepNumber === step ? 'is-current' : stepNumber < step ? 'is-complete' : undefined}
+                    aria-current={stepNumber === step ? 'step' : undefined}
+                    key={label}
+                  >
+                    <span>{stepNumber < step ? <FiCheck aria-hidden="true" /> : stepNumber}</span> {label}
+                  </li>
+                )
+              })}
             </ol>
 
-            <h1 id="register-heading">Create your account</h1>
-            <p className="auth-card-intro">Free to start. Set up your first reminder in under a minute.</p>
+            <h1 id="register-heading">
+              {step === 1 ? 'Create your account' : step === 2 ? 'Verify your email' : 'Set up your reminders'}
+            </h1>
+            <p className="auth-card-intro">
+              {step === 1
+                ? 'Create an account to start organizing your day.'
+                : step === 2
+                  ? `Confirm ${email} to protect your account and continue.`
+                  : 'Choose how Jipange360 should keep you on track. You can change these anytime.'}
+            </p>
 
-            <form onSubmit={handleSubmit}>
+            {step === 1 && <form onSubmit={handleSubmit}>
               <label htmlFor="register-name">Full name</label>
               <div className="register-input-wrap">
                 <FiUser aria-hidden="true" />
@@ -163,7 +261,7 @@ function RegisterPage() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   autoComplete="new-password"
-                  minLength={10}
+                  minLength={8}
                   maxLength={72}
                   aria-describedby="password-strength password-requirements"
                   required
@@ -204,20 +302,12 @@ function RegisterPage() {
               </ul>
 
               <label htmlFor="register-timezone">Timezone</label>
-              <div className="register-input-wrap register-select-wrap">
-                <FiGlobe aria-hidden="true" />
-                <select
-                  id="register-timezone"
-                  name="timezone"
-                  value={timezone}
-                  onChange={(event) => setTimezone(event.target.value)}
-                  required
-                >
-                  {timezoneOptions.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                  ))}
-                </select>
-              </div>
+              <TimezoneSelect
+                id="register-timezone"
+                value={timezone}
+                onChange={setTimezone}
+                required
+              />
               <p className="register-timezone-help">
                 Used for due times, reminders, and quiet hours. You can change it later.
               </p>
@@ -241,7 +331,52 @@ function RegisterPage() {
               <button className="primary-button register-submit" type="submit" disabled={loading}>
                 {loading ? 'Creating account...' : 'Create account'}
               </button>
-            </form>
+            </form>}
+
+            {step === 2 && (
+              <section className="register-step-panel" aria-live="polite">
+                <span className="register-step-icon"><FiMail aria-hidden="true" /></span>
+                <h2>Check your inbox</h2>
+                <p>We sent a one-time verification link to <strong>{email}</strong>. The link expires in 24 hours.</p>
+                {verifyLoading && <p role="status">Verifying your email address…</p>}
+                {verifyError && <p className="form-error register-error" role="alert">{verifyError}</p>}
+                {verificationMessage && <p className="register-step-message" role="status">{verificationMessage}</p>}
+                <button className="primary-button register-submit" type="button" onClick={handleResendVerification} disabled={resendLoading || verifyLoading}>
+                  {resendLoading ? 'Sending…' : 'Resend verification link'}
+                </button>
+                <button className="register-text-button" type="button" onClick={() => { setStep(1); setVerifyError(''); setVerificationMessage('') }} disabled={resendLoading || verifyLoading}>
+                  Use a different email
+                </button>
+              </section>
+            )}
+
+            {step === 3 && (
+              <form className="register-reminder-form" onSubmit={handleSaveReminders}>
+                <p className="register-reminder-intro"><FiCheck aria-hidden="true" /> Email verified. Your account is ready.</p>
+                <label className="register-reminder-option">
+                  <span><strong>Email reminders</strong><small>Get upcoming task reminders by email.</small></span>
+                  <input type="checkbox" checked={reminderSettings.email_enabled} onChange={(event) => setReminderSettings((current) => ({ ...current, email_enabled: event.target.checked }))} />
+                </label>
+                <label className="register-reminder-option">
+                  <span><strong>In-app reminders</strong><small>See notifications in your workspace.</small></span>
+                  <input type="checkbox" checked={reminderSettings.in_app_enabled} onChange={(event) => setReminderSettings((current) => ({ ...current, in_app_enabled: event.target.checked }))} />
+                </label>
+                <label className="register-reminder-option">
+                  <span><strong>Daily digest</strong><small>Get a morning summary of your tasks.</small></span>
+                  <input type="checkbox" checked={reminderSettings.digest_enabled} onChange={(event) => setReminderSettings((current) => ({ ...current, digest_enabled: event.target.checked }))} />
+                </label>
+                {reminderSettings.digest_enabled && (
+                  <label className="register-reminder-time" htmlFor="register-digest-time">
+                    Morning digest time
+                    <input id="register-digest-time" type="time" value={reminderSettings.digest_time} onChange={(event) => setReminderSettings((current) => ({ ...current, digest_time: event.target.value }))} />
+                  </label>
+                )}
+                {reminderError && <p className="form-error register-error" role="alert">{reminderError}</p>}
+                <button className="primary-button register-submit" type="submit" disabled={reminderLoading}>
+                  {reminderLoading ? 'Saving preferences…' : 'Save preferences and continue'}
+                </button>
+              </form>
+            )}
 
             <p className="auth-footer register-footer">
               Already have an account? <Link to="/login">Sign in</Link>

@@ -64,6 +64,18 @@ test('registration accepts UTC as a timezone', async () => {
   assert.equal(user.timezone, 'UTC');
 });
 
+test('registration accepts an 8-character password with the required character types', async () => {
+  const user = await authServices.registerUser({
+    name: 'Hani Masinde',
+    email: 'eight@example.com',
+    password: 'Aa1!bcde',
+    timezone: 'UTC',
+    termsAccepted: true,
+  });
+
+  assert.equal(user.email, 'eight@example.com');
+});
+
 test('registration rejects weak passwords, invalid timezones, and missing consent before database writes', async () => {
   const initialQueryCount = queryCount;
   const validFields = {
@@ -75,8 +87,8 @@ test('registration rejects weak passwords, invalid timezones, and missing consen
   };
 
   await assert.rejects(
-    authServices.registerUser({ ...validFields, password: 'short1!' }),
-    { statusCode: 400, message: /10-72 characters/ }
+    authServices.registerUser({ ...validFields, password: 'Aa1!abc' }),
+    { statusCode: 400, message: /8-72 characters/ }
   );
   await assert.rejects(
     authServices.registerUser({ ...validFields, password: `Aa1!${'🔥'.repeat(18)}` }),

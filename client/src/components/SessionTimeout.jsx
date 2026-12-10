@@ -137,15 +137,13 @@ function SessionTimeout() {
           if (event.key === 'Escape') void signOut()
         }}
       >
-        <span className="session-timeout-icon" aria-hidden="true">!</span>
-        <p className="session-timeout-eyebrow">SESSION TIMEOUT</p>
-        <h2 id="session-timeout-title">Are you still there?</h2>
+        <h2 id="session-timeout-title">Still there?</h2>
         <p id="session-timeout-description">
-          You’ll be signed out in{' '}
+          You will be signed out in{' '}
           <strong aria-live="polite">
             {Math.floor(secondsRemaining / 60)}:{String(secondsRemaining % 60).padStart(2, '0')}
           </strong>{' '}
-          due to inactivity. Extend your session to keep working.
+          because of inactivity.
         </p>
         {error && <p className="session-timeout-error" role="alert">{error}</p>}
         <div className="session-timeout-actions">
@@ -153,7 +151,7 @@ function SessionTimeout() {
             Sign out
           </button>
           <button ref={extendButtonRef} type="button" className="session-timeout-extend" onClick={extendSession} disabled={busy}>
-            {busy ? 'Please wait…' : 'Extend session'}
+            {busy ? 'Please wait…' : 'Stay signed in'}
           </button>
         </div>
       </section>

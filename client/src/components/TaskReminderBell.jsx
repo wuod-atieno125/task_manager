@@ -115,7 +115,7 @@ function TaskReminderBell() {
           ) : (
             <p className="task-reminder-empty"><FiCheckCircle aria-hidden="true" /> You’re all caught up. No tasks are overdue or due today.</p>
           )}
-          <Link className="task-reminder-view-all" to="/reminders" onClick={() => setOpen(false)}>Open reminders <span aria-hidden="true">→</span></Link>
+          <Link className="task-reminder-view-all" to="/reminder-list" onClick={() => setOpen(false)}>Open reminders <span aria-hidden="true">→</span></Link>
         </section>
       )}
     </div>

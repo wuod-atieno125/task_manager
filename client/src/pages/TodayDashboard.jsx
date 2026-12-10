@@ -312,7 +312,7 @@ function TodayDashboard({ user }) {
           <img src={appLogo} alt="" /><span>Jipange<span>360</span></span>
         </Link>
         <nav className="today-sidebar-nav" aria-label="Primary navigation">
-          <Link className={['/', '/dashboard'].includes(location.pathname) ? 'is-active' : ''} to="/" aria-current={['/', '/dashboard'].includes(location.pathname) ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><FiSun aria-hidden="true" /><span>Today</span></Link>
+          <Link className={location.pathname === '/today' ? 'is-active' : ''} to="/today" aria-current={location.pathname === '/today' ? 'page' : undefined} onClick={() => setSidebarOpen(false)}><FiSun aria-hidden="true" /><span>Today</span></Link>
           <Link className={location.pathname === '/tasks' ? 'is-active' : ''} to="/tasks" onClick={() => setSidebarOpen(false)}><FiCheckSquare aria-hidden="true" /><span>Tasks</span></Link>
           <Link className={location.pathname === '/calendar' ? 'is-active' : ''} to="/calendar" onClick={() => setSidebarOpen(false)}><FiCalendar aria-hidden="true" /><span>Calendar</span></Link>
           <Link className={location.pathname === '/habits' ? 'is-active' : ''} to="/habits" onClick={() => setSidebarOpen(false)}><FiRepeat aria-hidden="true" /><span>Habits</span></Link>
