@@ -90,35 +90,7 @@ TaskManager/
 
 ## PostgreSQL Setup
 
-Create a PostgreSQL database, then create the tables used by the application. The session table can be created automatically by `connect-pg-simple`, but the `users` and `tasks` tables must exist.
-
-```sql
-CREATE TABLE users (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR(40) NOT NULL,
-  email VARCHAR(255) UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL,
-  profile_picture TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE tasks (
-  id SERIAL PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  title VARCHAR(150) NOT NULL,
-  description TEXT,
-  due_date DATE,
-  priority VARCHAR(10) NOT NULL DEFAULT 'medium'
-    CHECK (priority IN ('low', 'medium', 'high')),
-  status VARCHAR(10) NOT NULL DEFAULT 'pending'
-    CHECK (status IN ('pending', 'completed')),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX tasks_user_id_idx ON tasks(user_id);
-CREATE INDEX tasks_due_date_idx ON tasks(due_date);
-CREATE UNIQUE INDEX users_email_lower_idx ON users (LOWER(email));
-```
+Create a PostgreSQL database and configure its connection in `server/.env`. The migration runner creates the initial `users` and `tasks` tables and applies the remaining schema changes in order. Run `cd server && npm run db:migrate` to initialize a new database or update an existing one. The session table can be created automatically by `connect-pg-simple`.
 
 ## Environment Configuration
 
