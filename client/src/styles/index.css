@@ -1,0 +1,17 @@
+@import './global.css';
+@import './components.css';
+@import './auth.css';
+@import './login.css';
+@import './register.css';
+@import './home.css';
+@import './dashboard.css';
+@import './tasks.css';
+@import './settings.css';
+@import './calendar.css';
+@import './reminders.css';
+@import './overdue-recovery.css';
+@import './task-history.css';
+@import './today.css';
+@import './habits.css';
+@import './about.css';
+@import './not-found.css';

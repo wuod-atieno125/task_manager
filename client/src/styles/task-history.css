@@ -1,0 +1,70 @@
+
+
+.history-panel { overflow: hidden; }
+.history-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.history-tabs { display: flex; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.history-tabs button,
+.history-action {
+  display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 13px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); color: var(--text-heading); cursor: pointer; font: inherit; font-size: .8rem; font-weight: 650;
+}
+.history-tabs button.is-active { border-color: var(--primary); background: var(--brand-soft); color: var(--primary); }
+.history-tabs button span { display: grid; min-width: 21px; height: 21px; place-items: center; padding: 0 5px; border-radius: 99px; background: rgb(128 110 145 / 12%); font-size: .68rem; }
+.history-list { display: grid; gap: 10px; padding-top: 16px; }
+.history-task { display: flex; min-width: 0; align-items: center; gap: 13px; padding: 15px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
+.history-task-icon { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 11px; background: var(--brand-soft); color: var(--primary); }
+.history-task-copy { min-width: 0; flex: 1; }
+.history-task-copy h2 { margin: 0 0 5px; font-size: .93rem; overflow-wrap: anywhere; }
+.history-task-copy p { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text-muted); font-size: .73rem; }
+.history-task-copy small { display: block; margin-top: 5px; color: #a14d42; font-size: .7rem; }
+.history-task-copy .history-task-description { display: block; margin-top: 7px; }
+.history-action:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.history-action:disabled { cursor: wait; opacity: .65; }
+.history-task-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.history-danger-action,
+.history-empty-trash-button {
+  display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 7px;
+  padding: 0 12px; border: 1px solid #e6c6c2; border-radius: 10px; background: #ebe7f0;
+  color: #a14338; cursor: pointer; font: inherit; font-size: .77rem; font-weight: 650;
+}
+.history-danger-action:hover:not(:disabled),
+.history-empty-trash-button:hover:not(:disabled) { border-color: #b94f43; background: #fff6f5; }
+.history-danger-action:disabled,
+.history-empty-trash-button:disabled { cursor: wait; opacity: .65; }
+.history-empty { display: grid; justify-items: center; gap: 8px; padding: 44px 20px; color: var(--text-muted); text-align: center; }
+.history-empty > svg { width: 29px; height: 29px; color: var(--primary); }
+.history-empty h2 { margin: 4px 0 0; color: var(--text-heading); font-size: 1rem; }
+.history-empty p,
+.history-message { margin: 0; font-size: .8rem; }
+.history-message { padding: 10px 12px; border-radius: 9px; background: var(--brand-soft); color: var(--primary); }
+@media (max-width: 560px) {
+  .history-toolbar { align-items: stretch; flex-direction: column; }
+  .history-tabs { width: 100%; }
+  .history-tabs button { flex: 1; padding: 0 8px; }
+  .history-empty-trash-button { align-self: flex-end; }
+  .history-task { align-items: flex-start; flex-wrap: wrap; }
+  .history-task-copy { flex-basis: calc(100% - 52px); }
+  .history-action { margin-left: 50px; }
+  .history-task-actions { width: 100%; justify-content: flex-start; margin-left: 50px; }
+}
+.history-panel,
+.history-task {
+  border-color: rgb(223 199 238 / 20%) !important;
+  background: rgb(68 42 99 / 94%) !important;
+  color: var(--text-heading) !important;
+  box-shadow: var(--brand-shadow) !important;
+}
+.history-panel :is(h1, h2, h3, strong),
+.history-task :is(h1, h2, h3, strong) {
+  color: #f7efff !important;
+}
+.history-panel :is(p, small),
+.history-task :is(p, small) {
+  color: #d7c9e2 !important;
+}
+.task-history-page {
+  background: transparent !important;
+  background-image: none !important;
+  color: #f7efff !important;
+}

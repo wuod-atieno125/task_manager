@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react'
-import { FiCalendar, FiDollarSign, FiLayers, FiPlus, FiRepeat, FiUser } from 'react-icons/fi'
+import { FiCalendar, FiDollarSign, FiLayers, FiPlus, FiRepeat } from 'react-icons/fi'
 import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
 import { useAuth } from '../context/useAuth.js'
 import { recordTaskCompletion } from '../services/focusHistory.js'
@@ -487,9 +487,6 @@ function TasksPage() {
       <div className="task-workspace">
         <header className="task-heading">
             <p className="task-heading-welcome">
-              {user.profile_picture
-                ? <img className="task-profile-picture" src={user.profile_picture} alt={`${firstName}'s profile`} />
-                : <span className="task-profile-picture task-profile-picture-fallback" aria-hidden="true"><FiUser /></span>}
               <span>Welcome, <span className="task-user-name">{firstName}</span>.</span>
             </p>
           <h1>My Tasks</h1>
