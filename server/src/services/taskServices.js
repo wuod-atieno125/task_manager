@@ -159,14 +159,7 @@ async function getTaskById(userId, taskId) {
 
 
 async function updateTask(userId, taskId, taskData) {
-  // Confirm the task exists and belongs to this user
   const existingTask = await getTaskById(userId, taskId);
-
-  if (existingTask.status === 'completed') {
-    const error = new Error('Completed tasks cannot be edited.');
-    error.statusCode = 400;
-    throw error;
-  }
 
   const {
     title,
@@ -227,7 +220,7 @@ async function updateTask(userId, taskId, taskData) {
     }
   }
 
-  return taskRepository.updateTask(userId, taskId, {
+  const updatedTask = await taskRepository.updateTask(userId, taskId, {
     title: title === undefined
       ? existingTask.title
       : title.trim(),
@@ -244,6 +237,14 @@ async function updateTask(userId, taskId, taskData) {
       ? existingTask.status
       : status.toLowerCase(),
   });
+
+  if (!updatedTask) {
+    const error = new Error('Task was completed or changed and cannot be edited.');
+    error.statusCode = 409;
+    throw error;
+  }
+
+  return updatedTask;
 }
 
 
