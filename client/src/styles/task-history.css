@@ -25,7 +25,7 @@
 .history-danger-action,
 .history-empty-trash-button {
   display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 7px;
-  padding: 0 12px; border: 1px solid #e6c6c2; border-radius: 10px; background: #ebe7f0;
+  padding: 0 12px; border: 1px solid #e6c6c2; border-radius: 10px; background: rgb(217 237 244 / 25%);
   color: #a14338; cursor: pointer; font: inherit; font-size: .77rem; font-weight: 650;
 }
 .history-danger-action:hover:not(:disabled),
@@ -50,8 +50,8 @@
 }
 .history-panel,
 .history-task {
-  border-color: rgb(223 199 238 / 20%) !important;
-  background: rgb(68 42 99 / 94%) !important;
+  border-color: rgb(160 206 223 / 20%) !important;
+  background: rgb(47 121 150 / 24%) !important;
   color: var(--text-heading) !important;
   box-shadow: var(--brand-shadow) !important;
 }

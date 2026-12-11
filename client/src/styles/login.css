@@ -19,11 +19,11 @@
   color: var(--text-heading);
 }
 
-.login-page.auth-page { min-height: 100vh; align-items: stretch; padding: 0 !important; background: #ebe7f0 !important; }
+.login-page.auth-page { min-height: 100vh; align-items: stretch; padding: 0 !important; background: rgb(217 237 244 / 25%) !important; }
 
 .login-page .auth-shell { width: 100%; max-width: none; min-height: 100vh; }
 
-.login-page .auth-layout { width: 100%; min-height: 100vh; grid-template-columns: 52% 48%; overflow: hidden; border: 0; border-radius: 0; background: #ebe7f0; box-shadow: none; }
+.login-page .auth-layout { width: 100%; min-height: 100vh; grid-template-columns: 52% 48%; overflow: hidden; border: 0; border-radius: 0; background: rgb(217 237 244 / 25%); box-shadow: none; }
 
 .login-page .auth-aside { min-height: 100vh; padding: 42px clamp(28px, 4.5vw, 60px); background: #102b4c; }
 
@@ -36,7 +36,7 @@
 .login-page .auth-aside-copy h2 { margin-bottom: 10px; font-size: clamp(1.9rem, 3vw, 2.45rem); letter-spacing: -.045em; }
 
 .login-reminder-preview,
-.login-plan-preview { position: relative; z-index: 1; display: grid; width: min(100%, 440px); gap: 7px; margin-top: 22px; padding: 15px 16px; border-radius: 14px; background: #ebe7f0; color: #102b4c; }
+.login-plan-preview { position: relative; z-index: 1; display: grid; width: min(100%, 440px); gap: 7px; margin-top: 22px; padding: 15px 16px; border-radius: 14px; background: rgb(217 237 244 / 25%); color: #102b4c; }
 
 .login-reminder-preview-top { display: flex; justify-content: space-between; color: #52657e; font-size: .68rem; }
 
@@ -86,7 +86,7 @@
 .login-page .login-password-icon { position: absolute; z-index: 1; left: 13px; width: 17px; height: 17px; color: #52657e; }
 
 .login-page .login-input-wrap input,
-.login-page .password-field input { width: 100%; min-height: 49px; padding: 0 44px; border: 1px solid #b8c7d7; border-radius: 10px; background: #ebe7f0; color: #102b4c; font-size: .84rem; }
+.login-page .password-field input { width: 100%; min-height: 49px; padding: 0 44px; border: 1px solid #b8c7d7; border-radius: 10px; background: rgb(217 237 244 / 25%); color: #102b4c; font-size: .84rem; }
 
 .login-page .login-input-wrap input:focus,
 .login-page .password-field input:focus { border-color: #0e8077; outline: 0; box-shadow: 0 0 0 3px rgb(14 128 119 / 12%); }

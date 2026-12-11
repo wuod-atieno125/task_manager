@@ -82,6 +82,9 @@ function TodayDashboard({ user }) {
   const location = useLocation()
   const timezone = user.timezone || 'Africa/Nairobi'
   const userId = user.id || user.email || user.username
+  const displayName = String(user.name || user.username || 'there').trim() || 'there'
+  const firstName = displayName.split(/\s+/)[0]
+  const avatarInitials = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() || '').join('')
   const focusPlanKey = `task-manager-focus-plan:${userId || 'guest'}`
   const [quickAddOpen, setQuickAddOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -287,7 +290,16 @@ function TodayDashboard({ user }) {
       <WorkspaceSidebar />
       <main className="today-dashboard-main">
         <header className="today-dashboard-header">
-          <div className="today-heading"><p>{formattedToday}</p><h1>Good {greeting}, {user.name?.trim().split(/\s+/)[0] || user.username || 'there'} <span aria-hidden="true">✦</span></h1></div>
+          <div className="today-welcome-card">
+            <div className="today-welcome-avatar" aria-hidden="true">
+              {user.profile_picture ? <img src={user.profile_picture} alt="" /> : <span>{avatarInitials}</span>}
+            </div>
+            <div className="today-heading">
+              <p>{formattedToday}</p>
+              <h1>Good {greeting}, {firstName} <span aria-hidden="true">✦</span></h1>
+              <p className="today-welcome-copy">Your day, organized around what matters most.</p>
+            </div>
+          </div>
           <div className="today-header-actions">
             <label className="today-search"><FiSearch aria-hidden="true" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tasks..." aria-label="Search tasks" /></label>
             <a className="today-focus-shortcut" href="#focus-tools"><FiClock aria-hidden="true" /><span>Focus</span></a>

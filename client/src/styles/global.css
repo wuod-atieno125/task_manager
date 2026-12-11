@@ -274,8 +274,8 @@ button:disabled,
 /* Unified visual system */
 
 :root {
-  --primary: #8056f5;
-  --primary-hover: #9c7aff;
+  --primary: #267890;
+  --primary-hover: #56a1bd;
   --text-heading: #f3f5ff;
   --text-muted: #a4aec6;
   --border: #28314e;
@@ -464,22 +464,25 @@ textarea {
 
 /* Keep the shared backdrop visible beneath each route's content surfaces. */
 
-/* Deep purple surfaces that complement the image-backed app canvas */
+/* Blue and lime surfaces for the shared app canvas */
 
 :root {
-  --surface: #442a63;
-  --brand-canvas: #24103a;
-  --brand-soft: #5a3476;
-  --text-heading: #f7efff;
-  --text-muted: #d7c9e2;
-  --border: #72518d;
-  --border-color: #72518d;
-  --brand-shadow: 0 14px 38px rgb(17 7 31 / 24%);
+  --surface: rgb(57 132 165 / 10%);
+  --brand-canvas: #102b3b;
+  --brand-soft: rgb(178 215 78 / 5%);
+  --primary: #267890;
+  --primary-hover: #226e86;
+  --focus: #c5e65a;
+  --text-heading: #eef9fc;
+  --text-muted: #c1d6de;
+  --border: rgb(160 206 223 / 24%);
+  --border-color: rgb(160 206 223 / 24%);
+  --brand-shadow: 0 14px 38px rgb(3 14 22 / 20%);
 }
 
 body {
-  background-color: #24103a !important;
-  color: #f7efff;
+  background-color: #102b3b !important;
+  color: #eef9fc;
 }
 
-/* Keep page structure transparent so the image remains visible behind purple cards. */
+/* Keep page structure transparent so the shared blue canvas remains visible. */

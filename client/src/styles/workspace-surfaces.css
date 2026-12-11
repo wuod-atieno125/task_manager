@@ -1,0 +1,920 @@
+:root {
+  --surface: rgb(57 132 165 / 18%);
+  --brand-soft: rgb(178 215 78 / 13%);
+  --brand-canvas: rgb(16 43 59 / 18%);
+  --primary: #267890;
+  --primary-hover: #226e86;
+  --focus: #c5e65a;
+  --text-heading: #eef9fc;
+  --text-muted: #c1d6de;
+  --border: rgb(160 206 223 / 24%);
+  --border-color: rgb(160 206 223 / 24%);
+  --brand-shadow: 0 14px 38px rgb(3 14 22 / 20%);
+}
+
+body,
+.site-layout {
+  background-color: #102b3b !important;
+  color: #eef9fc !important;
+}
+
+.site-layout,
+.site-layout:has(.landing-page) {
+  background-image:
+    linear-gradient(rgb(16 43 59 / 18%), rgb(16 43 59 / 18%)),
+    url('../Images/taskBg.jpeg') !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+  background-attachment: fixed !important;
+}
+
+.site-layout .footer-bottom a:last-child {
+  border-color: var(--primary) !important;
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+
+.site-layout .site-content .landing-page {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #eef9fc !important;
+}
+
+.site-layout .site-content .landing-page :is(
+  main,
+  .home-content,
+  .main-content,
+  .welcome-section,
+  .features-section
+) {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+:is(.today-dashboard, .today-page, .reminders-page, .account-page, .habits-page) {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+.workspace-page-layout {
+  width: 100% !important;
+  max-width: none !important;
+  background: rgb(16 43 59 / 18%) !important;
+  background-image: none !important;
+}
+
+.site-layout .workspace-page-layout {
+  background: rgb(16 43 59 / 18%) !important;
+  background-image: none !important;
+}
+
+.workspace-page-layout > :not(.workspace-sidebar):not(.delete-dialog-overlay) {
+  width: 100% !important;
+  max-width: none !important;
+  margin-right: 0 !important;
+  margin-left: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.workspace-page-layout :is(.account-shell, .calendar-shell, .habits-shell, .history-shell, .overdue-recovery-shell, .reminders-shell, .task-workspace, .today-dashboard-main, .today-page-shell) {
+  width: 100% !important;
+  max-width: none !important;
+  margin-right: 0 !important;
+  margin-left: 0 !important;
+}
+
+.workspace-page-layout.habits-page > .habits-shell {
+  width: min(1120px, 100%) !important;
+  max-width: 1120px !important;
+  margin-inline: auto !important;
+}
+
+.workspace-page-layout .workspace-sidebar {
+  border: 1px solid rgb(160 206 223 / 18%) !important;
+  background: rgb(12 38 54 / 84%) !important;
+  box-shadow: 0 10px 28px rgb(3 14 22 / 20%), inset 0 1px rgb(255 255 255 / 3%) !important;
+  backdrop-filter: none !important;
+}
+
+.workspace-page-layout .workspace-sidebar nav a {
+  background: rgb(57 132 165 / 8%) !important;
+  font-weight: 700 !important;
+  box-shadow: inset 0 0 0 1px rgb(160 206 223 / 12%) !important;
+}
+
+.workspace-page-layout .workspace-sidebar nav a:hover {
+  background: rgb(197 230 90 / 20%) !important;
+  color: #eff8cf !important;
+  box-shadow: inset 0 0 0 1px rgb(197 230 90 / 42%), 0 4px 14px rgb(197 230 90 / 10%) !important;
+}
+
+.workspace-page-layout .workspace-sidebar nav a.is-active,
+.workspace-page-layout .workspace-sidebar nav a.is-active:hover,
+.workspace-page-layout .workspace-sidebar.is-open .workspace-sidebar-desktop-nav a.is-active,
+.workspace-page-layout .workspace-sidebar.is-open .workspace-sidebar-desktop-nav a.is-active:hover {
+  background: rgb(28 91 119 / 92%) !important;
+  color: #f1fbff !important;
+  font-weight: 750 !important;
+  box-shadow: inset 3px 0 #8bd1e8, inset 0 0 0 1px rgb(139 209 232 / 34%) !important;
+}
+
+.workspace-page-layout .workspace-sidebar nav a:active,
+.workspace-page-layout .workspace-sidebar-desktop-nav .workspace-sidebar-logout:active {
+  background: #1c5d79 !important;
+  color: #f1fbff !important;
+  box-shadow: inset 0 2px 6px rgb(7 29 42 / 35%) !important;
+  transform: translateY(1px);
+}
+
+.workspace-page-layout .workspace-sidebar-brand {
+  background: linear-gradient(145deg, rgb(58 151 197 / 7%), rgb(178 215 78 / 2.5%)) !important;
+}
+
+.workspace-page-layout .workspace-sidebar-desktop-nav .workspace-sidebar-logout {
+  display: flex !important;
+  width: 100% !important;
+  min-width: 0;
+  height: 43px !important;
+  min-height: 43px;
+  align-items: center;
+  justify-content: flex-start !important;
+  gap: 10px;
+  margin: 0 !important;
+  padding: 0 11px !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  background: rgb(57 132 165 / 8%) !important;
+  color: #dcebf2 !important;
+  font: inherit;
+  font-size: .76rem !important;
+  line-height: 1.15;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.workspace-page-layout .workspace-sidebar-desktop-nav .workspace-sidebar-logout svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+.workspace-page-layout .workspace-sidebar-desktop-nav .workspace-sidebar-logout:hover:not(:disabled) {
+  border-color: rgb(197 230 90 / 42%) !important;
+  background: rgb(197 230 90 / 20%) !important;
+  color: #eff8cf !important;
+  box-shadow: inset 0 0 0 1px rgb(197 230 90 / 18%), 0 4px 14px rgb(197 230 90 / 10%) !important;
+}
+
+.workspace-page-layout .workspace-sidebar-desktop-nav .workspace-sidebar-logout:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
+.workspace-sidebar-logout-error {
+  margin: 3px 8px 0;
+  color: #ffc4c4;
+  font-size: .7rem;
+  line-height: 1.4;
+}
+
+@media (min-width: 1025px) {
+  .workspace-page-layout .workspace-sidebar {
+    min-height: 0 !important;
+    height: auto !important;
+  }
+}
+
+
+.workspace-page-layout .secondary-button {
+  background: rgb(57 132 165 / 18%) !important;
+}
+
+.site-layout .site-content .workspace-page-layout :is(
+  .task-heading,
+  .task-panel,
+  .task-form,
+  .task-item,
+  .account-header,
+  .account-card,
+  .account-actions-card,
+  .profile-picture-row,
+  .notification-preference-panel,
+  .notification-setting-row,
+  .notification-offset-option,
+  .calendar-month-card,
+  .calendar-agenda,
+  .calendar-state-card,
+  .reminders-header,
+  .reminders-overview-card,
+  .reminders-list-panel,
+  .reminders-task-card,
+  .reminders-recovery,
+  .history-panel,
+  .history-task,
+  .overdue-progress-card,
+  .overdue-empty,
+  .overdue-group,
+  .today-summary-card,
+  .today-panel,
+  .today-focus-tools,
+  .home-plan-card,
+  .home-focus-card,
+  .home-intention-card,
+  .habits-header,
+  .habits-summary article,
+  .habits-tracker-card
+) {
+  border-color: rgb(160 206 223 / 18%) !important;
+  background: rgb(57 132 165 / 18%) !important;
+}
+
+.site-layout .site-content .today-dashboard .home-focus-clock {
+  background: radial-gradient(circle at 35% 25%, rgb(178 215 78 / 18%), rgb(16 43 59 / 18%)) !important;
+}
+
+.site-layout .site-content .today-dashboard :is(.today-dashboard-header, .today-page-shell, .today-page-heading) {
+  border: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.site-layout .site-content .today-dashboard :is(
+  .today-focus-shortcut,
+  .today-quick-add
+) {
+  border-color: rgb(112 215 194 / 48%) !important;
+  background: rgb(14 128 119 / 78%) !important;
+  color: #fff !important;
+}
+
+.site-layout .site-content .today-dashboard :is(.today-focus-shortcut, .today-quick-add):hover {
+  border-color: rgb(112 215 194 / 70%) !important;
+  background: rgb(14 128 119 / 92%) !important;
+  color: #fff !important;
+}
+
+.site-layout .site-content .today-dashboard .task-reminder-trigger {
+  border-color: rgb(160 206 223 / 24%) !important;
+  background: rgb(57 132 165 / 18%) !important;
+  color: #f7efff !important;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 3%) !important;
+}
+
+.site-layout .site-content .today-dashboard :is(
+  .today-summary-card,
+  .today-panel,
+  .today-focus-tools,
+  .home-plan-card,
+  .home-focus-card,
+  .home-intention-card
+) {
+  background: rgb(57 132 165 / 18%) !important;
+}
+
+.site-layout .site-content .today-page :is(.today-page-shell, .today-page-heading) {
+  border: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.site-layout .site-content .today-page :is(.today-availability, .today-recommended-card, .today-order-explanation p, .today-plan-empty) {
+  border-color: rgb(160 206 223 / 18%) !important;
+  background: rgb(57 132 165 / 18%) !important;
+}
+
+.site-layout .site-content .today-page :is(.today-time-options, .today-time-progress-track, .today-custom-time input, .today-recommended-card > button:not(.is-primary)) {
+  border-color: rgb(160 206 223 / 18%) !important;
+  background: rgb(16 43 59 / 18%) !important;
+}
+
+.site-layout .site-content .today-page .today-time-options button.is-selected,
+.site-layout .site-content .today-page .today-recommended-card > button.is-primary {
+  border-color: var(--primary) !important;
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+
+.site-layout .site-content .today-dashboard .today-search {
+  background: rgb(16 43 59 / 18%) !important;
+}
+
+.site-layout .site-content .today-dashboard .home-plan-add-row button:not(:disabled) {
+  background: linear-gradient(100deg, rgb(58 151 197 / 33%), rgb(178 215 78 / 18%)) !important;
+}
+
+.site-layout .site-content .workspace-page-layout :is(
+  .today-capacity-form input,
+  .home-intention-card textarea,
+  .overdue-reschedule-form input,
+  .calendar-day-count,
+  .calendar-day.is-outside-month,
+  .home-plan-task-number
+) {
+  background: rgb(16 43 59 / 18%) !important;
+}
+
+.site-layout .site-content .workspace-page-layout .calendar-day.is-selected,
+.site-layout .site-content .workspace-page-layout .calendar-day.is-today .calendar-day-number {
+  background: rgb(14 128 119 / 40%) !important;
+}
+
+.today-dashboard :is(.today-summary-card, .today-panel, .today-focus-tools, .home-plan-card, .home-focus-card, .home-intention-card) {
+  border-color: var(--border) !important;
+  background: rgb(57 132 165 / 18%) !important;
+  color: var(--text-heading) !important;
+  box-shadow: var(--brand-shadow) !important;
+}
+
+.today-dashboard :is(.today-search, .today-capacity-form input, .home-plan-add-row select, .home-intention-card textarea, .home-focus-duration button, .home-focus-reset) {
+  border-color: var(--border) !important;
+  background: rgb(16 43 59 / 18%) !important;
+  color: var(--text-heading) !important;
+}
+
+.today-dashboard .home-focus-clock {
+  border-color: var(--border) !important;
+  background: radial-gradient(circle at 35% 25%, rgb(178 215 78 / 18%), rgb(16 43 59 / 18%)) !important;
+  color: var(--text-heading) !important;
+}
+
+.today-dashboard .home-focus-duration button.is-selected {
+  border-color: var(--primary) !important;
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+
+.today-dashboard .home-plan-list li {
+  border-color: var(--border) !important;
+  background: rgb(16 43 59 / 18%) !important;
+}
+
+.today-dashboard .home-plan-list li.is-up-next {
+  border-color: rgb(14 128 119 / 45%) !important;
+  background: rgb(14 128 119 / 18%) !important;
+}
+
+.today-dashboard .today-summary-icon.is-blue { background: rgb(74 120 173 / 22%) !important; color: #9ec9fa !important; }
+.today-dashboard .today-summary-icon.is-orange { background: rgb(189 116 64 / 22%) !important; color: #ffd0a3 !important; }
+.today-dashboard .today-summary-icon.is-green { background: rgb(36 139 120 / 22%) !important; color: #70d7c2 !important; }
+.today-dashboard .today-summary-icon.is-purple { background: rgb(178 215 78 / 13%) !important; color: #c9c1ff !important; }
+.today-dashboard .today-priority-badge { background: rgb(36 139 120 / 20%) !important; color: #9de0c9 !important; }
+.today-dashboard .today-priority-badge.priority-high { background: rgb(189 82 73 / 22%) !important; color: #ffb4ab !important; }
+.today-dashboard .today-priority-badge.priority-low { background: rgb(106 126 148 / 22%) !important; color: #c5d3e2 !important; }
+.today-dashboard .today-plan-progress,
+.today-dashboard .today-week-bar-track { background: rgb(16 43 59 / 18%) !important; }
+.today-dashboard .today-habit-week > span { border-color: var(--border) !important; background: rgb(16 43 59 / 18%) !important; }
+.today-dashboard .today-habit-week > span.is-complete { box-shadow: inset 0 0 0 3px #102b3b !important; }
+.today-dashboard .today-reminder-channel,
+.today-dashboard .today-week-total,
+.today-dashboard .home-focus-session-badge,
+.today-dashboard .home-plan-count,
+.today-dashboard .home-focus-side-icon {
+  background: rgb(14 128 119 / 20%) !important;
+  color: #9de0c9 !important;
+}
+
+.today-dashboard :is(.today-heading h1, .today-panel-header h2, .today-focus-tools-heading h2, .home-plan-heading h2, .home-focus-card-heading h2, .home-intention-card h2, .home-plan-task-copy strong, .home-focus-up-next strong, .today-habit-row > strong) {
+  color: var(--text-heading) !important;
+}
+
+.today-dashboard :is(.today-heading p, .today-panel p, .today-panel small, .today-focus-tools-heading p, .home-plan-intro, .home-intention-label, .home-intention-footer, .home-plan-task-copy small, .today-plan-task-copy > span, .today-plan-footer, .today-reminder-list small, .today-week-note) {
+  color: var(--text-muted) !important;
+}
+
+.today-dashboard .today-inline-error { color: #ffb4ab !important; }
+
+.today-page :is(.today-availability, .today-recommended-card, .today-order-explanation p, .today-plan-empty) {
+  border-color: var(--border) !important;
+  background: rgb(57 132 165 / 18%) !important;
+  color: var(--text-heading) !important;
+  box-shadow: var(--brand-shadow) !important;
+}
+
+.today-page :is(.today-time-options, .today-time-progress-track, .today-custom-time input, .today-recommended-card > button:not(.is-primary)) {
+  border-color: var(--border) !important;
+  background: rgb(16 43 59 / 18%) !important;
+  color: var(--text-heading) !important;
+}
+
+.today-page .today-time-options button.is-selected,
+.today-page .today-recommended-card > button.is-primary {
+  border-color: var(--primary) !important;
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+
+.today-page .today-recommended-tags span {
+  background: rgb(14 128 119 / 20%) !important;
+  color: #9de0c9 !important;
+}
+
+.today-page .today-recommended-tags .today-priority-tag.priority-low {
+  background: rgb(154 90 18 / 20%) !important;
+  color: #ffd699 !important;
+}
+
+.today-page .today-recommended-tags .today-priority-tag.priority-medium {
+  background: rgb(74 120 173 / 22%) !important;
+  color: #9ec9fa !important;
+}
+
+.today-page .today-plan-error {
+  border-color: rgb(255 180 171 / 25%) !important;
+  background: rgb(179 61 67 / 18%) !important;
+  color: #ffb4ab !important;
+}
+
+.today-page :is(.today-page-heading h1, .today-availability h2, .today-recommendations-heading h2, .today-recommended-copy h3, .today-plan-empty h3, .today-time-progress strong) {
+  color: var(--text-heading) !important;
+}
+
+.today-page :is(.today-page-date, .today-custom-time label, .today-recommended-copy p, .today-recommendation-reason, .today-plan-state, .today-plan-empty p) {
+  color: var(--text-muted) !important;
+}
+
+.reminders-page :is(.reminders-header, .reminders-overview-card, .reminders-list-panel, .reminders-task-card, .reminders-recovery) {
+  border-color: var(--border) !important;
+  background: rgb(57 132 165 / 18%) !important;
+  color: var(--text-heading) !important;
+  box-shadow: var(--brand-shadow) !important;
+}
+
+.reminders-page .reminders-recovery fieldset {
+  border-color: var(--border) !important;
+  background: rgb(16 43 59 / 18%) !important;
+}
+
+.reminders-page .reminders-header :is(h1, h2, h3, strong) { color: var(--text-heading) !important; }
+.reminders-page .reminders-header :is(p, small) { color: var(--text-muted) !important; }
+.reminders-page .reminders-recovery :is(h2, h3, strong, legend) { color: var(--text-heading) !important; }
+.reminders-page .reminders-recovery :is(p, small, label) { color: var(--text-muted) !important; }
+
+.reminders-page .reminders-task-card:hover { background: rgb(178 215 78 / 18%) !important; }
+
+.account-page :is(.account-header, .account-card, .account-actions-card, .profile-picture-row, .notification-preference-panel, .notification-setting-row, .notification-offset-option) {
+  border-color: var(--border) !important;
+  background: rgb(57 132 165 / 18%) !important;
+  color: var(--text-heading) !important;
+  box-shadow: var(--brand-shadow) !important;
+}
+
+.account-page .notification-setting-row:hover,
+.account-page .notification-offset-option:hover {
+  background: rgb(178 215 78 / 18%) !important;
+}
+
+.account-page :is(.account-avatar, .profile-picture-preview) {
+  border-color: var(--border) !important;
+  background: rgb(16 43 59 / 18%) !important;
+  color: var(--text-muted) !important;
+}
+
+.account-page .account-header-badge {
+  border-color: rgb(112 215 194 / 25%) !important;
+  background: rgb(14 128 119 / 18%) !important;
+  color: #9de0c9 !important;
+}
+
+.account-page :is(.account-form input, .account-form textarea, .account-form select, .notification-time-field input, .account-delete-password) {
+  border-color: var(--border) !important;
+  background: rgb(16 43 59 / 18%) !important;
+  color: var(--text-heading) !important;
+}
+
+.account-page :is(.account-header, .account-card) :is(h1, h2, h3, strong, label) { color: var(--text-heading) !important; }
+.account-page :is(.account-header, .account-card) :is(p, small) { color: var(--text-muted) !important; }
+
+.account-page .account-settings-error {
+  border-color: rgb(255 180 171 / 25%) !important;
+  background: rgb(179 61 67 / 18%) !important;
+  color: #ffb4ab !important;
+}
+
+.account-page .account-message.account-success {
+  border-color: rgb(112 215 194 / 25%) !important;
+  background: rgb(14 128 119 / 18%) !important;
+  color: #9de0c9 !important;
+}
+
+.habits-page :is(.habits-header, .habits-summary article, .habits-tracker-card) {
+  border-color: var(--border) !important;
+  background: rgb(57 132 165 / 18%) !important;
+  color: var(--text-heading) !important;
+  box-shadow: var(--brand-shadow) !important;
+}
+
+.habits-page :is(.habits-heading-icon, .habits-progress-card, .habits-week-chip, .habit-row-icon) {
+  background: rgb(14 128 119 / 20%) !important;
+  color: #9de0c9 !important;
+}
+
+.habits-page .habits-grid :is(th, td) { background-color: transparent !important; }
+.habits-page .habits-grid :is(th, td).is-today { background: rgb(14 128 119 / 18%) !important; }
+.habits-page .habits-progress-track { background: rgb(16 43 59 / 18%) !important; }
+.habits-page .habit-check:not(.is-complete) { background: rgb(16 43 59 / 18%) !important; }
+.habits-page .habits-add-form input { border-color: var(--border) !important; background: rgb(16 43 59 / 18%) !important; color: var(--text-heading) !important; }
+.habits-page .habit-daily-task { border-color: rgb(160 206 223 / 18%) !important; background: rgb(16 43 59 / 18%) !important; color: var(--text-heading) !important; }
+
+.habits-page :is(.habits-header h1, .habits-card-heading h2, .habits-summary strong, .habits-summary span, .habits-grid tbody th) {
+  color: var(--text-heading) !important;
+}
+
+.habits-page :is(.habits-header p, .habits-summary p, .habits-grid th, .habits-empty, .habits-note) {
+  color: var(--text-muted) !important;
+}
+
+.site-layout .app-header,
+.site-layout .app-footer {
+  background: rgb(57 132 165 / 18%) !important;
+}
+
+body,
+.site-layout {
+  background-color: rgb(16 43 59 / 18%) !important;
+}
+
+.site-layout .site-content .workspace-page-layout :is(
+  .task-reminder-panel,
+  .task-reminder-panel-icon,
+  .task-reminder-close:hover,
+  .task-reminder-list li:hover,
+  .task-reminder-view-all:hover,
+  .reminders-header-icon,
+  .reminders-filters button,
+  .reminders-filters button.is-active,
+  .reminders-filters button span,
+  .reminders-filters button.is-active span,
+  .reminders-state button,
+  .reminders-settings-link:hover,
+  .overdue-task-card,
+  .overdue-bottom-action,
+  .overdue-bottom-action button,
+  .overdue-reschedule-form select,
+  .overdue-reschedule-form button:not([type='submit']),
+  .reminders-reschedule-form button:not([type='submit']),
+  .calendar-tasks-link,
+  .calendar-month-card select,
+  .calendar-day,
+  .calendar-day-count,
+  .calendar-day.is-outside-month,
+  .calendar-agenda-item,
+  .calendar-state-card button,
+  .calendar-month-controls button:not(.calendar-today-button),
+  .calendar-day.is-selected .calendar-day-number,
+  .history-tabs button,
+  .history-tabs button.is-active,
+  .history-task-icon,
+  .history-message,
+  .habits-week-label,
+  .profile-picture-button,
+  .quick-capture-panel,
+  .quick-capture-header,
+  .quick-capture-ambiguity button,
+  .session-timeout-dialog,
+  .delete-dialog,
+  .task-page select
+) {
+  background: rgb(57 132 165 / 18%) !important;
+  background-image: none !important;
+}
+
+.site-layout .site-content .workspace-page-layout .overdue-bottom-action {
+  background: linear-gradient(180deg, rgb(16 43 59 / 0%), rgb(16 43 59 / 18%)) !important;
+}
+
+.site-layout .site-content .about-page :is(
+  .about-hero,
+  .about-section,
+  .about-step-card,
+  .about-feature-card,
+  .about-tip
+) {
+  border-color: rgb(160 206 223 / 18%) !important;
+  background: rgb(57 132 165 / 18%) !important;
+  background-image: none !important;
+}
+
+.site-layout .site-content .about-page .about-step-top svg,
+.site-layout .site-content .about-page .about-tip > span {
+  background: rgb(178 215 78 / 18%) !important;
+}
+
+.site-layout .site-content .about-page .about-hero-cta {
+  background: rgb(14 128 119 / 78%) !important;
+}
+
+.site-layout .site-content .landing-page :is(
+  .app-header,
+  .landing-header,
+  .hero-preview,
+  .landing-float-card,
+  .feature-card,
+  .landing-message-preview
+) {
+  border-color: rgb(160 206 223 / 18%) !important;
+  background: rgb(57 132 165 / 18%) !important;
+  background-image: none !important;
+}
+
+.site-layout .site-content .auth-page:not(.task-page) .auth-layout {
+  border-color: rgb(160 206 223 / 18%) !important;
+  background: rgb(57 132 165 / 18%) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.site-layout .site-content .auth-page:not(.task-page) :is(.auth-card, .auth-aside, .register-aside) {
+  border-color: rgb(160 206 223 / 18%) !important;
+  background: rgb(57 132 165 / 18%) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.site-layout .site-content .auth-page:not(.task-page) :is(
+  .auth-card input,
+  .auth-card textarea,
+  .auth-card select,
+  .register-input-wrap,
+  .login-reminder-preview,
+  .login-plan-preview,
+  .register-preview,
+  .register-plan-preview,
+  .register-steps li > span,
+  .register-step-icon,
+  .login-security-note,
+  .login-plan-preview > div
+) {
+  border-color: rgb(160 206 223 / 18%) !important;
+  background: rgb(16 43 59 / 18%) !important;
+}
+
+.site-layout .site-content .auth-page:not(.task-page) :is(.auth-card, .auth-aside, .register-aside) :is(
+  .login-plan-preview,
+  .login-reminder-preview,
+  .register-preview,
+  .register-plan-preview,
+  .register-step-panel,
+  .register-steps li > span,
+  .register-reminder-option,
+  .register-reminder-fieldset,
+  .register-timezone-help,
+  .login-security-note
+) {
+  background: rgb(57 132 165 / 18%) !important;
+  background-image: none !important;
+}
+
+.site-layout .site-content .auth-page:not(.task-page) .auth-card .password-toggle:hover {
+  background: rgb(178 215 78 / 18%) !important;
+}
+
+.site-layout .site-content :is(.reminders-page, .calendar-page) {
+  --surface: rgb(57 132 165 / 13%);
+  --brand-soft: rgb(178 215 78 / 13%);
+  --brand-canvas: rgb(16 43 59 / 13%);
+  --brand-shadow: 0 8px 20px rgb(10 5 24 / 10%);
+}
+
+.site-layout .site-content .account-page :is(
+  .account-header,
+  .account-card,
+  .profile-picture-row,
+  .account-actions-card,
+  .notification-preference-panel,
+  .notification-setting-row,
+  .notification-offset-option
+) {
+  border-color: rgb(160 206 223 / 18%) !important;
+  background: rgb(57 132 165 / 18%) !important;
+}
+
+.site-layout .site-content .account-page :is(
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  textarea,
+  select
+) {
+  border-color: rgb(160 206 223 / 18%) !important;
+  background: rgb(16 43 59 / 18%) !important;
+  color: var(--text-heading) !important;
+}
+
+.site-layout .site-content .reminders-page .reminders-header-icon {
+  background: rgb(14 128 119 / 20%) !important;
+  color: #9de0c9 !important;
+}
+
+.site-layout .site-content .reminders-page :is(
+  .reminders-header,
+  .reminders-overview-card,
+  .reminders-list-panel,
+  .reminders-task-card,
+  .reminders-recovery
+) {
+  border-color: rgb(160 206 223 / 14%) !important;
+  background: rgb(57 132 165 / 13%) !important;
+}
+
+.site-layout .site-content .reminders-page .reminders-recovery-groups fieldset {
+  border-color: rgb(160 206 223 / 14%) !important;
+  background: rgb(16 43 59 / 13%) !important;
+}
+
+.site-layout .site-content .reminders-page .reminders-filters button {
+  border-color: rgb(160 206 223 / 14%) !important;
+  background: rgb(16 43 59 / 13%) !important;
+}
+
+.site-layout .site-content .reminders-page .reminders-filters button.is-active {
+  background: rgb(178 215 78 / 13%) !important;
+}
+
+.site-layout .site-content .reminders-page .reminders-reschedule-form button:not([type='submit']) {
+  background: rgb(57 132 165 / 13%) !important;
+}
+
+.site-layout .site-content .reminders-page .reminders-reschedule-form button[type='submit'] {
+  background: rgb(14 128 119 / 78%) !important;
+}
+
+.site-layout .site-content .reminders-page .reminders-task-card:hover {
+  background: rgb(178 215 78 / 14%) !important;
+}
+
+.site-layout .site-content .reminders-page :is(.reminders-settings-link, .reminders-list-heading > span, .reminders-filters button span) {
+  background: rgb(16 43 59 / 13%) !important;
+}
+
+.site-layout .site-content .reminders-page .reminders-filters button.is-active span {
+  background: rgb(178 215 78 / 13%) !important;
+}
+
+.site-layout .site-content .reminders-page .reminders-settings-link:hover {
+  background: rgb(178 215 78 / 14%) !important;
+}
+
+.site-layout .site-content .reminders-page .reminders-state button {
+  background: rgb(178 215 78 / 13%) !important;
+}
+
+.site-layout .site-content .calendar-page :is(
+  .calendar-month-card,
+  .calendar-agenda,
+  .calendar-state-card,
+  .calendar-agenda-item,
+  .calendar-tasks-link,
+  .calendar-day,
+  .calendar-day-count,
+  .calendar-day.is-outside-month,
+  .calendar-month-controls button:not(.calendar-today-button),
+  .calendar-state-card button
+) {
+  border-color: rgb(160 206 223 / 14%) !important;
+  background: rgb(57 132 165 / 13%) !important;
+}
+
+.site-layout .site-content .calendar-page :is(.calendar-month-card input, .calendar-month-card select) {
+  border-color: rgb(160 206 223 / 14%) !important;
+  background: rgb(16 43 59 / 13%) !important;
+}
+
+.site-layout .site-content .calendar-page .calendar-day.is-selected,
+.site-layout .site-content .calendar-page :is(
+  .calendar-day.is-selected .calendar-day-number,
+  .calendar-day.is-today .calendar-day-number,
+  .calendar-day-count
+) {
+  background: rgb(14 128 119 / 20%) !important;
+  color: #9de0c9 !important;
+}
+
+.site-layout .site-content .calendar-page .calendar-month-controls .calendar-today-button {
+  background: rgb(14 128 119 / 40%) !important;
+}
+
+.site-layout .site-content .calendar-page .calendar-priority:not(.priority-high):not(.priority-low) {
+  background: rgb(178 215 78 / 13%) !important;
+}
+
+.site-layout .site-content .landing-page :is(
+  .hero-preview,
+  .landing-float-card,
+  .feature-card,
+  .landing-message-preview
+) {
+  border-color: rgb(39 120 144 / 24%) !important;
+  background: rgb(217 237 244 / 33%) !important;
+  color: #eef9fc !important;
+  backdrop-filter: blur(8px) saturate(110%);
+}
+
+.site-layout .site-content .landing-page :is(
+  .hero-preview,
+  .landing-float-card,
+  .feature-card,
+  .landing-message-preview
+) :is(h1, h2, h3, p, strong, small, span, time) {
+  color: #eef9fc !important;
+  text-shadow: 0 1px 3px rgb(16 43 59 / 60%);
+}
+
+.site-layout .site-content .landing-page :is(
+  .hero-preview,
+  .landing-float-card,
+  .feature-card,
+  .landing-message-preview
+) a {
+  color: #d9f08a !important;
+}
+
+.site-layout .site-content .landing-page .landing-header {
+  border-color: rgb(160 206 223 / 18%) !important;
+  background: rgb(16 43 59 / 33%) !important;
+  backdrop-filter: blur(8px);
+}
+
+.site-layout .site-content .landing-page .welcome-copy :is(h1, h2, h3, p, span) {
+  color: #eef9fc !important;
+  text-shadow: 0 1px 4px rgb(16 43 59 / 70%);
+}
+
+.site-layout .site-content .landing-page .welcome-copy .eyebrow {
+  color: #d9f08a !important;
+}
+
+.site-layout .site-content .landing-page .welcome-actions a:not(.primary-button) {
+  color: #d9f08a !important;
+}
+
+.site-layout .site-content .landing-page :is(.landing-nav-cta, .welcome-actions .primary-button) {
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+
+.site-layout .site-content .landing-page :is(.landing-nav-cta, .welcome-actions .primary-button):hover {
+  background: var(--primary-hover) !important;
+}
+
+.site-layout .site-content .today-dashboard .home-plan-add-row button:not(:disabled),
+.site-layout .site-content .reminders-page .reminders-state button,
+.site-layout .site-content .calendar-page .calendar-state-card button {
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+
+.site-layout .site-content .auth-page:not(.task-page) .auth-card a:not(.primary-button),
+.site-layout .site-content .auth-page:not(.task-page) .auth-card .password-toggle {
+  color: #d9f08a !important;
+}
+
+.site-layout .site-content .auth-page:not(.task-page) :is(.auth-card, .auth-aside, .register-aside) {
+  backdrop-filter: blur(8px) saturate(110%);
+}
+
+.workspace-page-layout > :not(.workspace-sidebar):not(.delete-dialog-overlay) :is(button:not(:disabled), a[href], [role='button']) {
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.workspace-page-layout > :not(.workspace-sidebar):not(.delete-dialog-overlay) :is(button:not(:disabled), a[href], [role='button']):not(.is-active):not([aria-current='page']):hover {
+  border-color: rgb(197 230 90 / 72%) !important;
+  background-color: rgb(197 230 90 / 18%) !important;
+  color: #eff8cf !important;
+  box-shadow: 0 0 0 2px rgb(197 230 90 / 14%), 0 5px 16px rgb(197 230 90 / 9%) !important;
+}
+
+.workspace-page-layout > :not(.workspace-sidebar):not(.delete-dialog-overlay) :is(button:not(:disabled), a[href], [role='button']):active {
+  border-color: #70b9d5 !important;
+  background-color: #1c5d79 !important;
+  color: #f1fbff !important;
+  box-shadow: inset 0 2px 6px rgb(7 29 42 / 35%) !important;
+  transform: translateY(1px);
+}
+
+.workspace-page-layout > :not(.workspace-sidebar):not(.delete-dialog-overlay) :is(button:not(:disabled), a[href], [role='button']):focus-visible {
+  outline: 2px solid #c5e65a;
+  outline-offset: 3px;
+}
+
+.site-layout .site-content .today-page .today-time-options button {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--text-heading) !important;
+  box-shadow: none !important;
+}
+
+.site-layout .site-content .today-page .today-time-options button.is-selected,
+.site-layout .site-content .today-page .today-time-options button.is-selected:hover {
+  border-color: #70b9d5 !important;
+  background: #1c5d79 !important;
+  color: #f1fbff !important;
+  box-shadow: inset 0 0 0 1px rgb(139 209 232 / 34%), 0 3px 9px rgb(16 43 76 / 12%) !important;
+}

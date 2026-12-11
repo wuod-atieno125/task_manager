@@ -35,7 +35,6 @@ async function registerUser(userData = {}) {
     email,
     password,
     timezone = 'Africa/Nairobi',
-    termsAccepted,
   } = userData;
 
   // Check that all required fields are provided
@@ -78,9 +77,6 @@ async function registerUser(userData = {}) {
   }
   validatePassword(password);
   const normalTimezone = normalizeTimezone(timezone);
-  if (termsAccepted !== true) {
-    throw accountError('You must agree to the Terms and Privacy Policy.', 400);
-  }
   assertVerificationEmailConfigured();
 
   // Prevent duplicate accounts

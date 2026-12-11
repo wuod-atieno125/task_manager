@@ -47,7 +47,7 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   box-shadow: 0 2px 8px rgb(15 23 42 / 10%);
 }
 
@@ -91,7 +91,7 @@
 
 .task-user-name {
   font-weight: 800;
-  background: linear-gradient(100deg, var(--text-heading), var(--primary), #7c3aed, var(--text-heading));
+  background: linear-gradient(100deg, var(--text-heading), var(--primary), #267890, var(--text-heading));
   background-size: 220% auto;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -102,7 +102,7 @@
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   font-size: 0.9rem;
 }
 
@@ -294,7 +294,7 @@
   margin-bottom: 9px;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   box-shadow: 0 4px 12px rgb(15 23 42 / 16%);
 }
 
@@ -434,7 +434,7 @@
 
 .task-reminder { position: relative; z-index: 10000; display: inline-flex; flex: 0 0 auto; }
 
-.task-reminder-trigger { position: relative; display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid #e8e0e9; border-radius: 12px; background: #ebe7f0; color: #665372; font-size: 1.05rem; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease; }
+.task-reminder-trigger { position: relative; display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid #e8e0e9; border-radius: 12px; background: rgb(217 237 244 / 25%); color: #665372; font-size: 1.05rem; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease; }
 
 .task-reminder-trigger:hover { transform: translateY(-1px); border-color: #cbbbd2; background: #faf7fb; }
 
@@ -443,13 +443,13 @@
 
 .task-reminder-count { position: absolute; top: -6px; right: -6px; display: grid; min-width: 18px; height: 18px; place-items: center; padding: 0 4px; border: 2px solid #fff; border-radius: 999px; background: #c74750; color: #fff; font-size: .56rem; font-weight: 800; line-height: 1; }
 
-.task-reminder-panel { position: absolute; z-index: 10001; top: calc(100% + 10px); right: 0; width: min(340px, calc(100vw - 26px)); overflow: hidden; border: 1px solid #e8e0e9; border-radius: 16px; background: #ebe7f0; box-shadow: 0 18px 46px rgb(39 29 43 / 18%); color: #44394b; animation: home-enter-up 180ms ease-out both; }
+.task-reminder-panel { position: absolute; z-index: 10001; top: calc(100% + 10px); right: 0; width: min(340px, calc(100vw - 26px)); overflow: hidden; border: 1px solid #e8e0e9; border-radius: 16px; background: rgb(217 237 244 / 25%); box-shadow: 0 18px 46px rgb(39 29 43 / 18%); color: #44394b; animation: home-enter-up 180ms ease-out both; }
 
 .task-reminder-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 15px; border-bottom: 1px solid #eee8ef; }
 
 .task-reminder-panel-heading > div { display: flex; align-items: center; gap: 10px; }
 
-.task-reminder-panel-icon { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 11px; background: #f4edf5; color: #725b82; }
+.task-reminder-panel-icon { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 11px; background: rgb(235 245 209 / 25%); color: #267890; }
 
 .task-reminder-panel-heading > div > div { display: grid; gap: 3px; }
 
@@ -481,7 +481,7 @@
 
 .task-reminder-empty svg { flex: 0 0 auto; color: #4f9368; }
 
-.task-reminder-view-all { display: flex; align-items: center; justify-content: space-between; padding: 11px 15px; border-top: 1px solid #eee8ef; color: #725b82; font-size: .7rem; font-weight: 750; text-decoration: none; }
+.task-reminder-view-all { display: flex; align-items: center; justify-content: space-between; padding: 11px 15px; border-top: 1px solid #eee8ef; color: #267890; font-size: .7rem; font-weight: 750; text-decoration: none; }
 
 .task-reminder-view-all:hover { background: #faf7fb; }
 
@@ -672,7 +672,7 @@
 .task-page .task-panel,
 .task-page .task-item {
   border: 1px solid #dbe3ef !important;
-  background: rgb(68 42 99 / 94%) !important;
+  background: rgb(47 121 150 / 24%) !important;
   box-shadow: 0 10px 28px rgb(15 23 42 / 7%) !important;
 }
 
@@ -751,7 +751,7 @@
   padding: 5px 9px;
   border: 1px solid #dfe5ef;
   border-radius: 8px;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   color: #4f46e5;
   font-size: 0.74rem;
   cursor: pointer;
@@ -780,7 +780,7 @@
 .task-page textarea,
 .task-page select {
   border: 1px solid #dfe5ef;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   color: #172033;
   box-shadow: 0 1px 2px rgb(16 24 40 / 2%);
 }
@@ -789,7 +789,7 @@
 .task-page .task-panel,
 .task-page .task-item {
   border: 1px solid #e7ebf2 !important;
-  background: #ebe7f0 !important;
+  background: rgb(217 237 244 / 25%) !important;
   box-shadow: 0 10px 30px rgb(30 41 59 / 6%) !important;
   backdrop-filter: none;
 }
@@ -850,7 +850,7 @@
   padding: clamp(20px, 2.8vw, 30px) !important;
   border-color: var(--border) !important;
   border-radius: 20px !important;
-  background: #ebe7f0 !important;
+  background: rgb(217 237 244 / 25%) !important;
 }
 
 .task-productivity-heading h2 { margin: 4px 0 7px; color: var(--text-heading); font-size: clamp(1.25rem, 2vw, 1.65rem); letter-spacing: -.04em; }
@@ -905,7 +905,7 @@
   padding: 9px 11px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   color: var(--text-heading);
   font-size: .78rem;
 }
@@ -978,7 +978,7 @@
   padding: 17px !important;
   border: 1px solid #dce5ef !important;
   border-radius: 13px !important;
-  background: #ebe7f0 !important;
+  background: rgb(217 237 244 / 25%) !important;
   box-shadow: 0 4px 13px rgb(16 43 76 / 3%) !important;
 }
 
@@ -995,7 +995,7 @@
 .task-page textarea {
   border-color: #cbd7e4 !important;
   border-radius: 9px !important;
-  background: #ebe7f0 !important;
+  background: rgb(217 237 244 / 25%) !important;
   color: #102b4c !important;
 }
 
@@ -1081,7 +1081,7 @@
   padding: 15px 16px !important;
   border: 1px solid #dce5ef !important;
   border-radius: 12px !important;
-  background: #ebe7f0 !important;
+  background: rgb(217 237 244 / 25%) !important;
   box-shadow: 0 3px 10px rgb(16 43 76 / 3%) !important;
 }
 
@@ -1128,7 +1128,7 @@
   .task-page .task-filters h2 { grid-column: 1; }
 }
 
-.task-reminder-panel { border-color: #dce5ef !important; border-radius: 13px !important; background: #ebe7f0 !important; box-shadow: 0 16px 36px rgb(16 43 76 / 16%) !important; }
+.task-reminder-panel { border-color: #dce5ef !important; border-radius: 13px !important; background: rgb(217 237 244 / 25%) !important; box-shadow: 0 16px 36px rgb(16 43 76 / 16%) !important; }
 
 .task-reminder-panel-icon { background: #e3f7f3 !important; color: #0e8077 !important; }
 
@@ -1140,8 +1140,8 @@
 .task-panel,
 .task-form,
 .task-item {
-  border-color: rgb(223 199 238 / 20%) !important;
-  background: rgb(68 42 99 / 94%) !important;
+  border-color: rgb(160 206 223 / 20%) !important;
+  background: rgb(47 121 150 / 24%) !important;
   color: var(--text-heading) !important;
   box-shadow: var(--brand-shadow) !important;
 }
@@ -1149,8 +1149,8 @@
 .task-page input,
 .task-page textarea,
 .task-page select {
-  border-color: rgb(223 199 238 / 24%) !important;
-  background: rgb(36 16 58 / 72%) !important;
+  border-color: rgb(160 206 223 / 24%) !important;
+  background: rgb(16 43 59 / 18%) !important;
   color: #fff !important;
 }
 

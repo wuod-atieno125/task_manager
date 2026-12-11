@@ -36,8 +36,8 @@ function RegisterPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [timezone, setTimezone] = useState(getBrowserTimezone())
-  const [termsAccepted, setTermsAccepted] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -71,6 +71,10 @@ function RegisterPage() {
     event.preventDefault()
     setError('')
 
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.')
+      return
+    }
     if (!isStrongPassword(password)) {
       setError(passwordPolicyMessage)
       return
@@ -79,16 +83,11 @@ function RegisterPage() {
       setError('Choose a valid timezone from the search results.')
       return
     }
-    if (!termsAccepted) {
-      setError('Please agree to the Terms and Privacy Policy to create your account.')
-      return
-    }
-
     setLoading(true)
     try {
       const response = await apiRequest('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ name, email, password, timezone, termsAccepted }),
+        body: JSON.stringify({ name, email, password, timezone }),
       })
 
       setEmail(response.data.email)
@@ -281,8 +280,23 @@ function RegisterPage() {
                   aria-pressed={showPassword}
                 >
                   {showPassword ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
-                  <span>{showPassword ? 'Hide' : 'Show'}</span>
                 </button>
+              </div>
+
+              <label htmlFor="register-confirm-password">Confirm password</label>
+              <div className="register-input-wrap">
+                <FiLock aria-hidden="true" />
+                <input
+                  id="register-confirm-password"
+                  name="confirmPassword"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={72}
+                  required
+                />
               </div>
 
               <div className="register-password-strength" id="password-strength" aria-live="polite">
@@ -318,20 +332,6 @@ function RegisterPage() {
               <p className="register-timezone-help">
                 Used for due times, reminders, and quiet hours. You can change it later.
               </p>
-
-              <label className="register-consent">
-                <input
-                  type="checkbox"
-                  name="termsAccepted"
-                  checked={termsAccepted}
-                  onChange={(event) => setTermsAccepted(event.target.checked)}
-                  required
-                />
-                <span>
-                  I agree to the <strong>Terms</strong> and <strong>Privacy Policy</strong>.
-                  Email reminders are optional and can be managed later.
-                </span>
-              </label>
 
               {error && <p className="form-error register-error" role="alert">{error}</p>}
 

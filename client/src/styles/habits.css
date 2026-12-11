@@ -157,7 +157,7 @@
 .habits-summary article,
 .habits-tracker-card {
   border: 1px solid #dbe3ef !important;
-  background: rgb(68 42 99 / 94%) !important;
+  background: rgb(47 121 150 / 24%) !important;
   box-shadow: 0 10px 28px rgb(15 23 42 / 7%) !important;
 }
 .habits-header,
@@ -178,7 +178,7 @@
   padding: 5px 9px;
   border: 1px solid #dfe5ef;
   border-radius: 8px;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   color: #4f46e5;
   font-size: 0.74rem;
   cursor: pointer;
@@ -188,7 +188,7 @@
 }
 .habits-add-form input {
   border: 1px solid #dfe5ef;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   color: #172033;
   box-shadow: 0 1px 2px rgb(16 24 40 / 2%);
 }
@@ -196,7 +196,7 @@
 .habits-summary article,
 .habits-tracker-card {
   border: 1px solid #e7ebf2 !important;
-  background: #ebe7f0 !important;
+  background: rgb(217 237 244 / 25%) !important;
   box-shadow: 0 10px 30px rgb(30 41 59 / 6%) !important;
   backdrop-filter: none;
 }
@@ -237,7 +237,7 @@
 .habits-tracker-card {
   border: 1px solid #dce5ef !important;
   border-radius: 13px !important;
-  background: #ebe7f0 !important;
+  background: rgb(217 237 244 / 25%) !important;
   box-shadow: 0 4px 13px rgb(16 43 76 / 3%) !important;
 }
 .habits-tracker-card { padding: 14px !important; }
@@ -270,4 +270,88 @@
   background: transparent !important;
   background-image: none !important;
   color: #f7efff !important;
+}
+
+.habits-shell {
+  gap: 8px;
+}
+
+.habits-header {
+  gap: 14px;
+  padding: 12px !important;
+}
+
+.habits-header h1 {
+  font-size: clamp(1.5rem, 2.4vw, 1.95rem);
+}
+
+.habits-heading-icon {
+  width: 38px;
+  height: 38px;
+}
+
+.habits-summary {
+  gap: 6px !important;
+}
+
+.habits-summary article {
+  min-height: 74px;
+  padding: 10px 12px !important;
+}
+
+.habits-summary article > strong {
+  font-size: 1.35rem;
+}
+
+.habits-tracker-card {
+  padding: 11px !important;
+}
+
+.habits-card-heading {
+  margin-bottom: 9px;
+}
+
+.habits-grid thead th,
+.habits-grid tbody td {
+  height: 36px;
+}
+
+.habits-grid tbody th {
+  padding: 6px 7px;
+}
+
+.habits-actions-heading,
+.habits-actions-cell {
+  width: 38px;
+}
+
+.habits-add-form {
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.habits-add-form input,
+.habits-add-form button {
+  min-height: 36px;
+}
+
+@media (max-width: 680px) {
+  .habits-header {
+    gap: 7px;
+    padding: 10px !important;
+  }
+
+  .habits-summary article {
+    min-height: 68px;
+    padding: 9px !important;
+  }
+
+  .habits-tracker-card {
+    padding: 10px !important;
+  }
+
+  .habits-grid thead th,
+  .habits-grid tbody td {
+    height: 34px;
+  }
 }

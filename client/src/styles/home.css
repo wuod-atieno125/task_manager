@@ -156,7 +156,7 @@
 
 .home-content .welcome-actions .secondary-button {
   border-color: #dbe3f0;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
 }
 
 .hero-preview {
@@ -165,7 +165,7 @@
   padding: 24px;
   border: 1px solid #e4eaf5;
   border-radius: 20px;
-  background: linear-gradient(145deg, #ebe7f0 15%, #f4f7ff 100%);
+  background: linear-gradient(145deg, rgb(217 237 244 / 25%) 15%, #f4f7ff 100%);
   box-shadow: 0 24px 60px rgb(35 54 93 / 13%), 0 3px 10px rgb(35 54 93 / 6%);
   transform: rotate(1.5deg);
 }
@@ -270,7 +270,7 @@
   padding: 22px;
   border-color: #e8edf5;
   border-radius: 15px;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   box-shadow: 0 5px 18px rgb(35 54 93 / 4%);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
@@ -462,7 +462,7 @@
 
 .preview-bottom > span:last-child { color: #a8605d; font-weight: 650; }
 
-.landing-float-card { position: absolute; z-index: 2; right: -4px; bottom: 25px; display: flex; align-items: center; gap: 10px; padding: 12px 15px; border: 1px solid #eee7e4; border-radius: 12px; background: #ebe7f0; box-shadow: 0 14px 35px rgb(71 51 49 / 13%); }
+.landing-float-card { position: absolute; z-index: 2; right: -4px; bottom: 25px; display: flex; align-items: center; gap: 10px; padding: 12px 15px; border: 1px solid #eee7e4; border-radius: 12px; background: rgb(217 237 244 / 25%); box-shadow: 0 14px 35px rgb(71 51 49 / 13%); }
 
 .landing-float-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: #edf4ee; color: #579477; }
 
@@ -747,7 +747,7 @@
   background: var(--surface) !important; box-shadow: var(--brand-shadow) !important;
 }
 
-.hero-preview { background: linear-gradient(145deg, #ebe7f0, #dfe5f7) !important; }
+.hero-preview { background: linear-gradient(145deg, rgb(217 237 244 / 25%), #dfe5f7) !important; }
 
 .feature-card {
   transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
@@ -893,7 +893,7 @@
 }
 
 .landing-page .landing-visual-orb-one {
-  background: linear-gradient(145deg, #5034a8, #25386f);
+  background: linear-gradient(145deg, #267890, #25386f);
 }
 
 .landing-page .landing-visual-orb-two {
@@ -919,7 +919,7 @@
 .landing-page .landing-header,
 .landing-page .app-header {
   border-bottom: 1px solid #dbe3ef !important;
-  background: rgb(68 42 99 / 94%) !important;
+  background: rgb(47 121 150 / 24%) !important;
   backdrop-filter: blur(14px);
 }
 
@@ -981,7 +981,7 @@
 .landing-page .landing-float-card,
 .landing-page .feature-card {
   border: 1px solid #dbe3ef !important;
-  background: rgb(68 42 99 / 94%) !important;
+  background: rgb(47 121 150 / 24%) !important;
   box-shadow: 0 14px 36px rgb(15 23 42 / 8%);
   transform: none;
 }
@@ -1000,7 +1000,7 @@
 .landing-page .landing-header,
 .landing-page .app-header {
   border-bottom: 1px solid #e7ebf2;
-  background: rgb(68 42 99 / 94%) !important;
+  background: rgb(47 121 150 / 24%) !important;
 }
 
 .landing-page .landing-header .brand {
@@ -1040,14 +1040,14 @@
 .landing-page .hero-preview {
   border: 1px solid #edf0f5;
   border-radius: 24px;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   box-shadow: 0 24px 70px rgb(30 41 59 / 12%);
 }
 
 .landing-page .feature-card {
   border: 1px solid #edf0f5;
   border-radius: 16px;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   box-shadow: 0 8px 24px rgb(30 41 59 / 5%);
 }
 
@@ -1085,7 +1085,7 @@
 .landing-page .landing-header,
 .landing-page .app-header,
 .landing-page .landing-header.landing-header {
-  background: rgb(68 42 99 / 94%) !important;
+  background: rgb(47 121 150 / 24%) !important;
   border-bottom-color: #dbe3ef !important;
 }
 
@@ -1119,7 +1119,7 @@
     radial-gradient(ellipse at 8% 94%, rgb(226 233 247 / 28%), transparent 31%) !important;
 }
 
-.feature-card { border-color: var(--border) !important; background: #ebe7f0 !important; }
+.feature-card { border-color: var(--border) !important; background: rgb(217 237 244 / 25%) !important; }
 
 .landing-page .primary-button { background: #315fce !important; border-color: #315fce !important; }
 
@@ -1430,14 +1430,14 @@
 .landing-page .landing-float-card,
 .landing-page .feature-card,
 .landing-page .landing-message-preview {
-  border-color: rgb(223 199 238 / 20%) !important;
-  background: rgb(68 42 99 / 94%) !important;
+  border-color: rgb(160 206 223 / 20%) !important;
+  background: rgb(47 121 150 / 24%) !important;
   color: var(--text-heading) !important;
   box-shadow: var(--brand-shadow) !important;
 }
 
 .landing-page .landing-header {
-  background: rgb(36 16 58 / 88%) !important;
+  background: rgb(16 43 59 / 22%) !important;
   backdrop-filter: blur(16px);
 }
 

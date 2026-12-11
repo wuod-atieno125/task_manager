@@ -42,13 +42,12 @@ require.cache[databasePath] = {
 
 const authServices = require('../src/services/authServices');
 
-test('registration hashes a valid password and persists the selected timezone', async () => {
+test('registration accepts valid details without terms consent and persists the selected timezone', async () => {
   const user = await authServices.registerUser({
     name: '  Hani Masinde  ',
     email: '  HANI@example.com ',
     password: 'Longpassword123!',
     timezone: 'Africa/Nairobi',
-    termsAccepted: true,
   });
 
   assert.equal(user.name, 'Hani Masinde');
@@ -65,7 +64,6 @@ test('registration accepts UTC as a timezone', async () => {
     email: 'utc@example.com',
     password: 'Longpassword123!',
     timezone: 'UTC',
-    termsAccepted: true,
   });
 
   assert.equal(user.timezone, 'UTC');
@@ -77,20 +75,18 @@ test('registration accepts an 8-character password with the required character t
     email: 'eight@example.com',
     password: 'Aa1!bcde',
     timezone: 'UTC',
-    termsAccepted: true,
   });
 
   assert.equal(user.email, 'eight@example.com');
 });
 
-test('registration rejects weak passwords, invalid timezones, and missing consent before database writes', async () => {
+test('registration rejects weak passwords and invalid timezones before database writes', async () => {
   const initialQueryCount = queryCount;
   const validFields = {
     name: 'Hani Masinde',
     email: 'hani@example.com',
     password: 'Longpassword123!',
     timezone: 'Africa/Nairobi',
-    termsAccepted: true,
   };
 
   await assert.rejects(
@@ -105,11 +101,6 @@ test('registration rejects weak passwords, invalid timezones, and missing consen
     authServices.registerUser({ ...validFields, timezone: 'Mars/Olympus' }),
     { statusCode: 400, message: 'Timezone is invalid.' }
   );
-  await assert.rejects(
-    authServices.registerUser({ ...validFields, termsAccepted: false }),
-    { statusCode: 400, message: /must agree/ }
-  );
-
   assert.equal(queryCount, initialQueryCount);
 });
 
@@ -132,7 +123,6 @@ test('registration fails before database writes when real email delivery is not 
       email: 'unconfigured@example.com',
       password: 'Longpassword123!',
       timezone: 'UTC',
-      termsAccepted: true,
     }),
     (error) => error.statusCode === 503 && /SMTP_HOST.*SMTP_PORT.*SMTP_FROM/.test(error.message)
   );

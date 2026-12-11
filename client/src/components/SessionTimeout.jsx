@@ -34,17 +34,16 @@ function SessionTimeout() {
     lastActivityRef.current = Date.now()
     lastHeartbeatRef.current = Date.now()
 
-    async function expireSession() {
+    function expireSession() {
       if (endingRef.current) return
       endingRef.current = true
-      try {
-        await logout()
-      } catch {
-        setUser(null)
-      }
+      warningOpenRef.current = false
       setWarningOpen(false)
       setUser(null)
       navigate('/login', { replace: true, state: { sessionExpired: true } })
+      void logout().catch((logoutError) => {
+        console.error('Could not invalidate the server session after inactivity timeout.', logoutError)
+      })
     }
 
     function recordActivity() {

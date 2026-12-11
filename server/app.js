@@ -6,6 +6,7 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 
+const trustedOrigins = require('./src/config/trustedOrigins');
 const sessionMiddleware = require('./src/config/session');
 const taskRoutes = require('./src/routes/taskRoutes');
 const authMiddleware = require('./src/middleware/authMiddleware');
@@ -28,15 +29,9 @@ if (process.env.NODE_ENV === 'production') {
     ? trustProxyHops
     : 1);
 }
-// Allow the local frontend and the deployed frontend.
-const allowedOrigins = [
-  'http://localhost:5173',
-  process.env.CLIENT_ORIGIN,
-].filter(Boolean);
-
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || trustedOrigins.has(origin)) {
       return callback(null, true);
     }
     return callback(new Error('Request origin is not allowed.'));

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { FiCamera, FiEye, FiEyeOff, FiLogOut, FiTrash2, FiUser } from 'react-icons/fi'
 import { useAuth } from '../context/useAuth.js'
@@ -41,6 +41,38 @@ function PasswordField({ id, label, value, onChange, autoComplete, required = fa
   )
 }
 
+async function createCroppedPicture(source, cropX, cropY, zoom) {
+  const image = new Image()
+  await new Promise((resolve, reject) => {
+    image.onload = resolve
+    image.onerror = () => reject(new Error('Could not read the selected image.'))
+    image.src = source
+  })
+  if (!image.naturalWidth || !image.naturalHeight) throw new Error('The selected file is not a valid image.')
+
+  const size = 512
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Your browser could not crop this image.')
+
+  const scale = Math.max(size / image.naturalWidth, size / image.naturalHeight) * zoom
+  const width = image.naturalWidth * scale
+  const height = image.naturalHeight * scale
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, size, size)
+  context.drawImage(image, (size - width) * cropX / 100, (size - height) * cropY / 100, width, height)
+
+  for (const quality of [0.86, 0.76, 0.66, 0.56]) {
+    const cropped = canvas.toDataURL('image/jpeg', quality)
+    const encoded = cropped.split(',')[1] || ''
+    const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0
+    if (encoded.length * 3 / 4 - padding <= 1024 * 1024) return cropped
+  }
+  throw new Error('The cropped picture is too large. Choose a smaller image and try again.')
+}
+
 function SettingsPage() {
   const { user, setUser, logout } = useAuth()
   const location = useLocation()
@@ -62,6 +94,11 @@ function SettingsPage() {
   const [busyActions, setBusyActions] = useState({ profile: false, password: false, logout: false, delete: false })
   const [picture, setPicture] = useState(user?.profile_picture || '')
   const [pictureError, setPictureError] = useState('')
+  const [cropSource, setCropSource] = useState('')
+  const [cropPosition, setCropPosition] = useState({ x: 50, y: 50 })
+  const [cropZoom, setCropZoom] = useState(1)
+  const [cropBusy, setCropBusy] = useState(false)
+  const pictureInputRef = useRef(null)
   const [deletePassword, setDeletePassword] = useState('')
   const [notificationSettings, setNotificationSettings] = useState({
     email_enabled: true,
@@ -109,21 +146,52 @@ function SettingsPage() {
   }
 
   function handlePictureChange(event) {
-    const file = event.target.files?.[0]
+    const input = event.currentTarget
+    const file = input.files?.[0]
     if (!file) return
     setPictureError('')
+    setCropSource('')
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      event.target.value = ''
+      setPictureError('Choose a PNG, JPEG, or WebP image.')
+      input.value = ''
       return
     }
     if (file.size > 1024 * 1024) {
       setPictureError('Profile picture must be 1 MB or smaller.')
-      event.target.value = ''
+      input.value = ''
       return
     }
     const reader = new FileReader()
-    reader.onload = () => setPicture(String(reader.result || ''))
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        setPictureError('Could not read the selected image.')
+        input.value = ''
+        return
+      }
+      setCropSource(reader.result)
+      setCropPosition({ x: 50, y: 50 })
+      setCropZoom(1)
+    }
+    reader.onerror = () => {
+      setPictureError('Could not read the selected image.')
+      input.value = ''
+    }
     reader.readAsDataURL(file)
+  }
+
+  async function applyPictureCrop() {
+    if (!cropSource) return
+    setCropBusy(true)
+    setPictureError('')
+    try {
+      setPicture(await createCroppedPicture(cropSource, cropPosition.x, cropPosition.y, cropZoom))
+      setCropSource('')
+      if (pictureInputRef.current) pictureInputRef.current.value = ''
+    } catch (cropError) {
+      setPictureError(cropError.message || 'Could not crop the selected image.')
+    } finally {
+      setCropBusy(false)
+    }
   }
 
   async function saveProfile(event) {
@@ -273,15 +341,51 @@ function SettingsPage() {
             </div>
             <div className="profile-picture-controls">
               <strong>Profile picture</strong>
-              <p>PNG, JPEG, or WebP. Maximum file size: 1 MB.</p>
+              <p>PNG, JPEG, or WebP, up to 1 MB. Crop your image before saving.</p>
               <div className="profile-picture-actions">
-                <input className="visually-hidden-input" id="profile-picture" type="file" accept="image/png,image/jpeg,image/webp" onChange={handlePictureChange} />
+                <input ref={pictureInputRef} className="visually-hidden-input" id="profile-picture" type="file" accept="image/png,image/jpeg,image/webp" onChange={handlePictureChange} />
                 <label className="secondary-button profile-picture-button" htmlFor="profile-picture"><FiCamera aria-hidden="true" /> Upload picture</label>
-                {picture && <button className="profile-picture-remove" type="button" onClick={() => { setPicture(''); setPictureError('') }}>Remove picture</button>}
+                {picture && <button className="profile-picture-remove" type="button" onClick={() => { setPicture(''); setCropSource(''); setPictureError('') }}>Remove picture</button>}
               </div>
               {pictureError && <p className="profile-picture-error" role="alert">{pictureError}</p>}
             </div>
           </div>
+          {cropSource && (
+            <section className="profile-picture-cropper" aria-labelledby="profile-picture-crop-heading">
+              <div className="profile-picture-crop-content">
+                <div className="profile-picture-crop-preview">
+                  <img
+                    src={cropSource}
+                    alt="Preview of the profile picture crop"
+                    style={{
+                      objectPosition: `${cropPosition.x}% ${cropPosition.y}%`,
+                      transform: `scale(${cropZoom})`,
+                    }}
+                  />
+                </div>
+                <div className="profile-picture-crop-controls">
+                  <h3 id="profile-picture-crop-heading">Crop your picture</h3>
+                  <p>Adjust the zoom and position, then use the circular preview.</p>
+                  <label>
+                    Zoom
+                    <input type="range" min="1" max="3" step="0.01" value={cropZoom} onChange={(event) => setCropZoom(Number(event.target.value))} />
+                  </label>
+                  <label>
+                    Horizontal position
+                    <input type="range" min="0" max="100" value={cropPosition.x} onChange={(event) => setCropPosition((current) => ({ ...current, x: Number(event.target.value) }))} />
+                  </label>
+                  <label>
+                    Vertical position
+                    <input type="range" min="0" max="100" value={cropPosition.y} onChange={(event) => setCropPosition((current) => ({ ...current, y: Number(event.target.value) }))} />
+                  </label>
+                  <div className="profile-picture-crop-actions">
+                    <button className="secondary-button" type="button" onClick={() => { setCropSource(''); setPictureError(''); if (pictureInputRef.current) pictureInputRef.current.value = '' }}>Cancel</button>
+                    <button className="primary-button" type="button" onClick={applyPictureCrop} disabled={cropBusy}>{cropBusy ? 'Cropping…' : 'Use crop'}</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
           <form className="account-form account-profile-form" onSubmit={saveProfile}>
             <div className="account-field">
               <label htmlFor="account-name">Full name</label>

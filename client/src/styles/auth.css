@@ -277,7 +277,7 @@
 
 .auth-card input { min-height: 46px; padding: 10px 12px; border: 1px solid #e5e2e9; background: #fbfafc; font-size: 0.85rem; transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease; }
 
-.auth-card input:focus { border-color: #9385d5; outline: none; background: #ebe7f0; box-shadow: 0 0 0 3px rgb(128 110 201 / 14%); }
+.auth-card input:focus { border-color: #9385d5; outline: none; background: rgb(217 237 244 / 25%); box-shadow: 0 0 0 3px rgb(128 110 201 / 14%); }
 
 .auth-card .password-field { margin-bottom: 2px; }
 
@@ -308,7 +308,7 @@
 
 .auth-card { position: relative; overflow: hidden; padding: 40px 42px 31px; border-color: #e9e5e4; border-radius: 18px; box-shadow: 0 22px 60px rgb(43 37 52 / 9%), 0 2px 8px rgb(43 37 52 / 3%); }
 
-.auth-card::before { position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, #b77579, #74658e 68%, #9a8cb5); content: ''; }
+.auth-card::before { position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, #b77579, #74658e 68%, #68a8c0); content: ''; }
 
 .auth-card h1 { margin-bottom: 8px; color: #292633; font-size: 1.9rem; letter-spacing: -0.055em; }
 
@@ -357,7 +357,7 @@
 
 .auth-footer a { color: var(--primary); }
 
-.auth-card::before { background: linear-gradient(90deg, #725b82, #b87878 68%, #9a8cb5); }
+.auth-card::before { background: linear-gradient(90deg, #267890, #b2d74e 68%, #68a8c0); }
 
 .auth-card .primary-button { background: linear-gradient(100deg, #62506f, #806b91); }
 
@@ -623,13 +623,13 @@
 .auth-card {
   border: 0;
   border-radius: 0;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   box-shadow: none;
 }
 
 .auth-card input {
   border: 1px solid #dfe5ef;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   color: #172033;
   box-shadow: 0 1px 2px rgb(16 24 40 / 2%);
 }
@@ -658,7 +658,7 @@
   display: block !important;
   min-height: 100vh;
   padding: 0 !important;
-  background: #ebe7f0 !important;
+  background: rgb(217 237 244 / 25%) !important;
 }
 
 .auth-shell { width: 100% !important; }
@@ -671,7 +671,7 @@
   overflow: hidden;
   border: 0 !important;
   border-radius: 0 !important;
-  background: #ebe7f0;
+  background: rgb(217 237 244 / 25%);
   box-shadow: none !important;
 }
 
@@ -718,7 +718,7 @@
   padding: clamp(24px, 5vw, 58px) !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: #ebe7f0 !important;
+  background: rgb(217 237 244 / 25%) !important;
   box-shadow: none !important;
 }
 
@@ -730,7 +730,7 @@
 
 .auth-card form > label { margin-top: 6px; color: #102b4c; font-size: .76rem; font-weight: 650; }
 
-.auth-card input { min-height: 47px; border: 1px solid #cbd7e4 !important; border-radius: 9px !important; background: #ebe7f0 !important; color: #102b4c !important; }
+.auth-card input { min-height: 47px; border: 1px solid #cbd7e4 !important; border-radius: 9px !important; background: rgb(217 237 244 / 25%) !important; color: #102b4c !important; }
 
 .auth-card .password-field input { padding-right: 45px; }
 
@@ -756,8 +756,8 @@
 }
 
 .auth-card {
-  border-color: rgb(223 199 238 / 20%) !important;
-  background: rgb(68 42 99 / 94%) !important;
+  border-color: rgb(160 206 223 / 20%) !important;
+  background: rgb(47 121 150 / 24%) !important;
   color: var(--text-heading) !important;
   box-shadow: var(--brand-shadow) !important;
 }
@@ -765,8 +765,8 @@
 .auth-card input,
 .auth-card textarea,
 .auth-card select {
-  border-color: rgb(223 199 238 / 24%) !important;
-  background: rgb(36 16 58 / 72%) !important;
+  border-color: rgb(160 206 223 / 24%) !important;
+  background: rgb(16 43 59 / 18%) !important;
   color: #fff !important;
 }
 
@@ -785,9 +785,9 @@
 }
 
 .site-layout .site-content .auth-page:not(.task-page) .auth-layout {
-  border-color: rgb(223 199 238 / 30%) !important;
+  border-color: rgb(160 206 223 / 30%) !important;
   border-radius: 24px !important;
-  background: rgb(68 42 99 / 84%) !important;
+  background: rgb(47 121 150 / 21%) !important;
   background-image: none !important;
   box-shadow: 0 28px 80px rgb(11 4 22 / 38%) !important;
 }
@@ -801,8 +801,8 @@
 }
 
 .site-layout .site-content .auth-page:not(.task-page) :is(.auth-card, .auth-aside, .register-aside) {
-  border-color: rgb(223 199 238 / 30%) !important;
-  background: rgb(68 42 99 / 82%) !important;
+  border-color: rgb(160 206 223 / 30%) !important;
+  background: rgb(47 121 150 / 20.5%) !important;
   background-image: none !important;
   box-shadow: 0 18px 48px rgb(11 4 22 / 32%) !important;
   color: #f7efff !important;
@@ -819,18 +819,18 @@
 .site-layout .site-content .auth-page:not(.task-page) .auth-card {
   position: relative;
   z-index: 1;
-  border: 2px solid rgb(220 190 255 / 96%) !important;
+  border: 2px solid rgb(160 206 223 / 65%) !important;
   border-radius: 18px !important;
-  background: rgb(59 39 85 / 98%) !important;
-  box-shadow: 0 18px 44px rgb(11 4 22 / 48%), 0 0 0 2px rgb(220 190 255 / 20%) !important;
+  background: rgb(47 121 150 / 20.5%) !important;
+  box-shadow: 0 18px 44px rgb(3 14 22 / 36%), 0 0 0 2px rgb(178 215 78 / 20%) !important;
 }
 
 .site-layout .site-content .auth-page:not(.task-page) .auth-layout > .auth-card {
-  border: 2px solid rgb(220 190 255 / 96%) !important;
+  border: 2px solid rgb(160 206 223 / 65%) !important;
   border-radius: 18px !important;
-  background: rgb(59 39 85 / 98%) !important;
+  background: rgb(47 121 150 / 20.5%) !important;
   background-image: none !important;
-  box-shadow: 0 18px 44px rgb(11 4 22 / 58%), 0 0 0 2px rgb(220 190 255 / 20%) !important;
+  box-shadow: 0 18px 44px rgb(3 14 22 / 36%), 0 0 0 2px rgb(178 215 78 / 20%) !important;
 }
 
 .site-layout .site-content .auth-page:not(.task-page) :is(
@@ -847,8 +847,8 @@
   .login-security-note,
   .login-plan-preview > div
 ) {
-  border-color: rgb(223 199 238 / 30%) !important;
-  background: rgb(36 16 58 / 88%) !important;
+  border-color: rgb(160 206 223 / 30%) !important;
+  background: rgb(16 43 59 / 22%) !important;
   color: #f7efff !important;
 }
 
@@ -882,6 +882,6 @@
 }
 
 .site-layout .site-content .auth-page:not(.task-page) .auth-card .password-toggle:hover {
-  background: #5a3476 !important;
+  background: #267890 !important;
   color: #f7efff !important;
 }

@@ -33,7 +33,7 @@
 
 .overdue-group ul { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
 
-.overdue-task-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; padding: 13px; border: 1px solid #dce5ef; border-radius: 14px; background: #ebe7f0; box-shadow: 0 3px 9px rgb(16 43 76 / 3%); }
+.overdue-task-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; padding: 13px; border: 1px solid #dce5ef; border-radius: 14px; background: rgb(217 237 244 / 25%); box-shadow: 0 3px 9px rgb(16 43 76 / 3%); }
 
 .overdue-task-copy h3 { margin: 0 0 3px; color: #102b4c; font-size: .83rem; }
 
@@ -42,7 +42,7 @@
 .overdue-task-actions { display: flex; align-items: center; gap: 7px; }
 
 .overdue-task-actions button,
-.overdue-reschedule-form button { min-height: 38px; padding: 0 12px; border: 1px solid #b8c7d7; border-radius: 9px; background: #ebe7f0; color: #102b4c; font: inherit; font-size: .68rem; font-weight: 650; cursor: pointer; }
+.overdue-reschedule-form button { min-height: 38px; padding: 0 12px; border: 1px solid #b8c7d7; border-radius: 9px; background: rgb(217 237 244 / 25%); color: #102b4c; font: inherit; font-size: .68rem; font-weight: 650; cursor: pointer; }
 
 .overdue-task-actions button.is-primary { border-color: #0e8077; background: #0e8077; color: #fff; }
 
@@ -65,7 +65,7 @@
 
 .overdue-error button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 
-.overdue-empty { padding: 26px 18px; border: 1px solid #dce5ef; border-radius: 14px; background: #ebe7f0; text-align: center; }
+.overdue-empty { padding: 26px 18px; border: 1px solid #dce5ef; border-radius: 14px; background: rgb(217 237 244 / 25%); text-align: center; }
 
 .overdue-empty > svg { color: #0e8077; }
 
@@ -77,7 +77,7 @@
 
 .overdue-bottom-action { position: fixed; z-index: 20; right: 0; bottom: 0; left: 260px; display: flex; justify-content: center; padding: 14px 24px; background: linear-gradient(180deg, rgb(244 247 251 / 0%), #f4f7fb 28%); }
 
-.overdue-bottom-action button { width: min(750px, 100%); min-height: 43px; border: 1px solid #b8c7d7; border-radius: 10px; background: #ebe7f0; color: #102b4c; font: inherit; font-size: .76rem; font-weight: 650; cursor: pointer; }
+.overdue-bottom-action button { width: min(750px, 100%); min-height: 43px; border: 1px solid #b8c7d7; border-radius: 10px; background: rgb(217 237 244 / 25%); color: #102b4c; font: inherit; font-size: .76rem; font-weight: 650; cursor: pointer; }
 
 .overdue-bottom-action button:disabled { opacity: .55; cursor: not-allowed; }
 
@@ -108,16 +108,16 @@
 .overdue-progress-card,
 .overdue-empty,
 .overdue-group {
-  border-color: rgb(223 199 238 / 20%) !important;
-  background: rgb(68 42 99 / 94%) !important;
+  border-color: rgb(160 206 223 / 20%) !important;
+  background: rgb(47 121 150 / 24%) !important;
   color: var(--text-heading) !important;
   box-shadow: var(--brand-shadow) !important;
 }
 
 .overdue-reschedule-form input,
 .overdue-reschedule-form select {
-  border-color: rgb(223 199 238 / 24%) !important;
-  background: rgb(36 16 58 / 72%) !important;
+  border-color: rgb(160 206 223 / 24%) !important;
+  background: rgb(16 43 59 / 18%) !important;
   color: #fff !important;
 }
 
@@ -140,5 +140,5 @@
 }
 
 .site-layout .site-content .overdue-bottom-action {
-  background: linear-gradient(180deg, rgb(36 16 58 / 0%), rgb(36 16 58 / 84%)) !important;
+  background: linear-gradient(180deg, rgb(16 43 59 / 0%), rgb(16 43 59 / 21%)) !important;
 }

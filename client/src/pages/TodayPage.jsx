@@ -161,7 +161,7 @@ function TodayPage() {
               <button
                 key={minutes}
                 type="button"
-                className={!customMode && availableMinutes === minutes ? 'is-selected' : ''}
+                className={!customMode && availableMinutes === minutes ? 'is-selected is-active' : ''}
                 aria-pressed={!customMode && availableMinutes === minutes}
                 onClick={() => chooseTime(minutes)}
               >
@@ -170,7 +170,7 @@ function TodayPage() {
             ))}
             <button
               type="button"
-              className={customMode ? 'is-selected' : ''}
+              className={customMode ? 'is-selected is-active' : ''}
               aria-pressed={customMode}
               onClick={() => setCustomMode(true)}
             >
