@@ -146,7 +146,7 @@ SMTP_FROM=Jipange360 <verify@your-domain.example>
 
 Registration verification, configured email reminders, password recovery, daily digests, and weekly reviews all use the same SMTP settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`. Use port `465` with `SMTP_SECURE=true` for implicit TLS, or port `587` with `SMTP_SECURE=false` for STARTTLS; the application requires TLS for non-secure SMTP connections. Use a sender address authorized by your provider, such as `Jipange360 <verify@your-domain.example>`. Verification codes are six digits, expire after 10 minutes, and are limited to five attempts. Password recovery codes expire after five minutes and are limited to five attempts. `CLIENT_ORIGIN` is used for production CORS. Existing deployments may continue using `EMAIL_FROM`; `SMTP_FROM` takes precedence.
 
-Run `cd server && npm run db:migrate` to apply pending database migrations. `20261210_email_verification_codes.sql` adds verification-code safeguards, and `20261210_password_recovery_codes.sql` creates the hashed, expiring password-recovery code store.
+Run `cd server && npm run db:migrate` to apply pending database migrations in order. `20261210_email_verification_codes.sql` creates the verification-token table if it is missing, then adds verification-code safeguards; `20261210_password_recovery_codes.sql` creates the hashed, expiring password-recovery code store.
 
 Optionally create `client/.env.local`:
 
