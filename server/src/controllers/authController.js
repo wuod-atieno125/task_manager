@@ -3,24 +3,65 @@
 const authServices = require('../services/authServices');
 const asyncHandler = require('../utils/asyncHandler');
 
-
 const register = asyncHandler(async (req, res) => {
-
   const user = await authServices.registerUser(req.body);
+  try {
+    const code = await authServices.createEmailVerificationCode(user.id);
+    await authServices.sendVerificationEmail(user, code);
+  } catch (error) {
+    try {
+      await authServices.deleteUnverifiedUser(user.id);
+    } catch (cleanupError) {
+      console.error(`Could not clean up unverified account ${user.id}:`, cleanupError.message);
+    }
+    throw error;
+  }
+  res.status(201).json({
+    status: 'success',
+    message: 'Account created. Enter the verification code sent to your email address.',
+    data: { email: user.email },
+  });
+});
 
+const verifyEmail = asyncHandler(async (req, res) => {
+  const user = await authServices.verifyEmail(req.body?.email, req.body?.code);
   req.session.regenerate((error) => {
     if (error) {
       return res.status(500).json({
         status: 'error',
-        message: 'Registration succeeded, but the session could not be created.',
+        message: 'Email verified, but a session could not be created. Please sign in.',
       });
     }
     req.session.userId = user.id;
-    return res.status(201).json({
+    return res.status(200).json({
       status: 'success',
-      message: 'Registration successful.',
+      message: 'Email verified.',
       data: { user },
     });
+  });
+});
+
+const resendVerification = asyncHandler(async (req, res) => {
+  await authServices.resendVerificationEmail(req.body?.email);
+  res.status(200).json({
+    status: 'success',
+    message: 'If that account needs verification, a new six-digit code has been sent.',
+  });
+});
+
+const requestPasswordRecovery = asyncHandler(async (req, res) => {
+  await authServices.requestPasswordRecovery(req.body?.email);
+  res.status(200).json({
+    status: 'success',
+    message: 'If an account exists for that email, a six-digit recovery code has been sent.',
+  });
+});
+
+const resetPasswordWithCode = asyncHandler(async (req, res) => {
+  await authServices.resetPasswordWithCode(req.body);
+  res.status(200).json({
+    status: 'success',
+    message: 'Password reset successfully. Please sign in with your new password.',
   });
 });
 
@@ -106,6 +147,10 @@ const extendSession = asyncHandler(async (req, res) => {
 
 module.exports = {
   register,
+  verifyEmail,
+  resendVerification,
+  requestPasswordRecovery,
+  resetPasswordWithCode,
   login,
   logout,
   getCurrentUser,

@@ -1,6 +1,5 @@
 
 const taskServices = require('../services/taskServices');
-const asyncHandler = require('../utils/asyncHandler');
 
 function getTaskId(value) {
   const taskId = Number(value);
@@ -41,6 +40,10 @@ const getTasksByUser = async (req,res,next)=>{
       search: req.query.search,
       status: req.query.status,
       priority: req.query.priority,
+      sort: req.query.sort,
+      dir: req.query.dir,
+      limit: req.query.limit,
+      cursor: req.query.cursor,
     };
 
     const tasks = await taskServices.getTasksByUser(userId, filters);
@@ -135,6 +138,44 @@ const completedTask = async (req,res,next)=>{
   }
 };
 
+const reopenTask = async (req,res,next) => {
+  try {
+    const taskId = getTaskId(req.params.id);
+    const task = await taskServices.reopenTask(req.session.userId, taskId);
+    res.status(200).json({ status:'success', data:task });
+  } catch (error) { next(error); }
+};
+
+const restoreTask = async (req,res,next) => {
+  try {
+    const taskId = getTaskId(req.params.id);
+    const task = await taskServices.restoreTask(req.session.userId, taskId);
+    res.status(200).json({ status:'success', data:task });
+  } catch (error) { next(error); }
+};
+
+const getTrashByUser = async (req, res, next) => {
+  try {
+    const tasks = await taskServices.getTrashByUser(req.session.userId);
+    res.status(200).json({ status:'success', data:tasks });
+  } catch (error) { next(error); }
+};
+
+const permanentlyDeleteTask = async (req, res, next) => {
+  try {
+    const taskId = getTaskId(req.params.id);
+    await taskServices.permanentlyDeleteTask(req.session.userId, taskId);
+    res.status(200).json({ status:'success', data:{ deleted:true } });
+  } catch (error) { next(error); }
+};
+
+const emptyTrash = async (req, res, next) => {
+  try {
+    const deletedCount = await taskServices.emptyTrash(req.session.userId);
+    res.status(200).json({ status:'success', data:{ deletedCount } });
+  } catch (error) { next(error); }
+};
+
 module.exports = {
   createTask,
   getTasksByUser,
@@ -142,4 +183,9 @@ module.exports = {
   updateTask,
   deleteTask,
   completedTask,
+  reopenTask,
+  restoreTask,
+  getTrashByUser,
+  permanentlyDeleteTask,
+  emptyTrash,
 };

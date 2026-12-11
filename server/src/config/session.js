@@ -1,5 +1,6 @@
 
 require('dotenv').config();
+require('./env');
 
 const session = require('express-session');
 const connectPgSimple = require('connect-pg-simple');

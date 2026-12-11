@@ -1,7 +1,4 @@
-const trustedOrigins = new Set([
-  'http://localhost:5173',
-  process.env.CLIENT_ORIGIN,
-].filter(Boolean));
+const trustedOrigins = require('../config/trustedOrigins');
 
 function requireTrustedOrigin(req, res, next) {
   const origin = req.get('origin');

@@ -1,10 +1,13 @@
 
 const dashboardRepository = require('../repositories/taskRepository');
+const userRepository = require('../repositories/userRepository');
 
 async function getDashboard(userId) {
+  const user = await userRepository.findUserById(userId);
+  const timezone = user?.timezone || 'Africa/Nairobi';
   // Get today's date using the Nairobi time zone
   const dateParts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Africa/Nairobi',
+    timeZone: timezone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

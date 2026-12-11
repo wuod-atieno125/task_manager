@@ -1,6 +1,6 @@
-# Daily Task Manager Client
+# Jipange360 Client
 
-This directory contains the React and Vite frontend for Daily Task Manager.
+This directory contains the React and Vite frontend for Jipange360.
 
 See the [project README](../README.md) for the complete feature overview, backend setup, database schema, environment variables, API, and deployment instructions.
 

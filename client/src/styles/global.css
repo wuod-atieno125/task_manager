@@ -1,0 +1,488 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+:root {
+  font-family: 'Poppins', sans-serif;
+  --border-color: #e2e8f0;
+}
+
+.app {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes task-toast-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes brand-mark-pulse {
+  0%,
+  100% {
+    box-shadow: 0 5px 12px rgb(37 99 235 / 24%);
+    transform: translateY(0) scale(1);
+  }
+
+  50% {
+    box-shadow: 0 8px 20px rgb(109 93 252 / 38%);
+    transform: translateY(-2px) scale(1.04);
+  }
+}
+
+.primary-button,
+.secondary-button {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.primary-button {
+  color: #fff;
+  background: var(--primary);
+}
+
+.secondary-button {
+  color: var(--primary);
+  background: transparent;
+}
+
+.primary-button:hover {
+  background: var(--primary-hover);
+}
+
+.secondary-button:hover {
+  background: var(--surface);
+}
+
+.primary-button:focus-visible,
+.secondary-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Footer layout and more legible icon targets */
+
+/* Navigation links styled as buttons */
+
+/* Authentication pages */
+
+/* Password input with visibility toggle */
+
+/* Home page navigation */
+
+/* Compact task management layout */
+
+@keyframes task-heading-shimmer {
+  0%,
+  100% {
+    background-position: 0% center;
+  }
+
+  50% {
+    background-position: 100% center;
+  }
+}
+
+@keyframes account-success-dismiss {
+  0%, 88% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+.visually-hidden-input { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+
+/* Compact, horizontal task creation form */
+
+/* Smaller task list beneath the form */
+
+@keyframes delete-overlay-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes delete-dialog-appear {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Adapt to mobile screens */
+
+/* ===== Dashboard layout ===== */
+
+/* Dark theme */
+
+/* Responsive layout */
+
+/* Dashboard inspired by the supplied reference layout */
+
+/* Task page navigation sidebar */
+
+/* Landing and authentication page refresh */
+
+/* Landing page visual system */
+
+/* Compact header links and expanded feature overview */
+
+/* Gentle landing page motion and interaction feedback */
+
+@keyframes landing-copy-enter {
+  from { opacity: 0; transform: translateY(13px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes landing-visual-enter {
+  from { opacity: 0; transform: translateY(17px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes landing-card-enter {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+
+@keyframes landing-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* Account settings refresh */
+
+/* Simplified centered sign-in and registration pages */
+
+/* Final auth page polish */
+
+@keyframes auth-card-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Task sidebar navigation hierarchy and quick actions */
+
+/* Compactable task workspace rail and progress snapshot */
+
+/* Signed-in home dashboard shell */
+
+/* The signed-in home owns the app sidebar; dashboard remains content only. */
+
+/* Home page motion: gentle entrances, a lively brand mark, and a calm timer pulse. */
+
+@keyframes home-enter-up {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes home-logo-spark {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(.72); opacity: .68; }
+}
+
+@keyframes home-focus-breathe {
+  0%, 100% { box-shadow: inset 0 0 0 1px #d4c1dc, 0 0 0 5px rgb(166 132 177 / 7%), 0 12px 30px rgb(107 77 117 / 12%); }
+  50% { box-shadow: inset 0 0 0 1px #c3a9ce, 0 0 0 10px rgb(166 132 177 / 12%), 0 12px 34px rgb(107 77 117 / 16%); }
+}
+
+@keyframes landing-preview-float {
+  0%, 100% { transform: translateY(0) rotate(1.2deg); }
+  50% { transform: translateY(-7px) rotate(.6deg); }
+}
+
+@keyframes landing-orb-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(8px, -10px, 0) scale(1.035); }
+}
+
+@keyframes landing-card-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* Dashboard welcome header */
+
+/* Dashboard: calm, compact workspace styling inspired by the reference. */
+
+/* Login and registration split layout */
+
+/* Space grouped links in the signed-in workspace sidebar. */
+
+/* Monthly task calendar */
+
+/* Keep account and sign-out controls visible while navigation scrolls. */
+
+/* Direct home navigation from secondary workspace pages. */
+
+/* Quick capture, live task pulse, and restrained interaction motion. */
+
+/* Task cards: make urgency and progress easy to scan. */
+
+/* Keep account access in the footer, separate from dashboard controls. */
+
+/* About and workspace guide */
+
+/* Task-linked focus planner */
+
+/* Shared transparent galaxy and constellation artwork for page and footer backgrounds. */
+
+:root {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.primary-button,
+.secondary-button {
+  border-radius: 12px !important;
+  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.primary-button {
+  box-shadow: 0 8px 18px rgb(79 70 229 / 16%);
+}
+
+.primary-button:hover {
+  box-shadow: 0 10px 22px rgb(79 70 229 / 22%);
+}
+
+.secondary-button {
+  border-color: var(--border) !important;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled,
+.primary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* Unified visual system */
+
+:root {
+  --primary: #267890;
+  --primary-hover: #56a1bd;
+  --text-heading: #f3f5ff;
+  --text-muted: #a4aec6;
+  --border: #28314e;
+  --border-color: #28314e;
+  --brand-shadow: 0 18px 48px rgb(16 43 76 / 12%);
+}
+
+body {
+  background: var(--brand-canvas) !important;
+  color: var(--text-heading);
+}
+
+.primary-button {
+  border: 1px solid var(--primary) !important; border-radius: 11px !important;
+  background: var(--primary) !important;
+  box-shadow: 0 7px 16px color-mix(in srgb, var(--primary) 20%, transparent);
+  transition: transform 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.primary-button:hover {
+  transform: translateY(-1px); background: var(--primary-hover) !important;
+}
+
+.secondary-button {
+  border: 1px solid var(--border) !important; border-radius: 11px !important;
+  background: var(--surface) !important; color: var(--primary) !important;
+}
+
+button:focus-visible,
+a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* Page specific polish for screens with their own legacy component styles. */
+
+/* Dashboard layout and violet night palette from the visual reference. */
+
+/* Keep workspace surfaces on the shared dark palette. */
+
+/* Final professional two-color theme: navy and cobalt */
+
+:root {
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --text-muted: #64748b;
+  --border: #dbe3ef;
+  --focus: #93c5fd;
+  --brand-canvas: #f8fafc;
+  --brand-soft: #eff6ff;
+  --brand-shadow: 0 12px 32px rgb(15 23 42 / 8%);
+}
+
+.primary-button {
+  border: 1px solid #2563eb !important;
+  background: #2563eb !important;
+  box-shadow: 0 8px 18px rgb(37 99 235 / 16%);
+}
+
+/* 2026 professional UI system */
+
+:root {
+  --border: #e7ebf2;
+  --text-heading: #172033;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --brand-soft: #eef2ff;
+  --brand-shadow: 0 10px 30px rgb(30 41 59 / 7%);
+  --focus: #a5b4fc;
+  color-scheme: light;
+}
+
+/* Guaranteed landing-page cleanup for legacy high-specificity rules */
+
+/* Jipange workspace refresh */
+
+:root {
+  --primary: #167d72;
+  --primary-hover: #11665e;
+  --text-heading: #182b2a;
+  --text-muted: #71817d;
+  --border: #e3eae5;
+  --focus: #72c8b7;
+  --brand-canvas: #f4f7f3;
+  --brand-soft: #e7f3ef;
+  --brand-radius: 20px;
+  --brand-shadow: 0 12px 32px rgb(32 58 49 / 6%);
+  color: var(--text-heading);
+  background: var(--brand-canvas);
+}
+
+/* Remove the remaining dark panels so every page follows the light canvas. */
+
+/* Dashboard hierarchy: welcome, overview, then the work that needs attention. */
+
+/* Dashboard palette reset: neutral surfaces with one blue accent. */
+
+/* Feature navigation and task tools use the same restrained navy-and-blue system. */
+
+:root {
+  --primary: #315fce;
+  --primary-hover: #244eae;
+  --text-heading: #202938;
+  --text-muted: #667085;
+  --border: #e2e7ef;
+  --focus: #9cb7fa;
+  --brand-canvas: #f5f7fb;
+  --brand-soft: #edf2ff;
+  --brand-radius: 18px;
+  --brand-shadow: 0 12px 32px rgb(32 41 56 / 6%);
+}
+
+/* Reference-led application refresh: navy structure, teal actions, clear slate surfaces. */
+
+:root {
+  --primary: #0e8077;
+  --primary-hover: #096960;
+  --text-heading: #102b4c;
+  --text-muted: #52657e;
+  --border: #dce5ef;
+  --focus: #70c9bb;
+  --brand-canvas: #f4f7fb;
+  --brand-soft: #e3f7f3;
+  --brand-radius: 14px;
+  --brand-shadow: 0 8px 24px rgb(16 43 76 / 5%);
+  color: #102b4c;
+  background: #f4f7fb;
+}
+
+body { background: #f4f7fb !important; color: #102b4c; }
+
+button,
+a,
+input,
+select,
+textarea { accent-color: #0e8077; }
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgb(14 128 119 / 34%);
+  outline-offset: 2px;
+}
+
+.primary-button {
+  border-color: #0e8077 !important;
+  background: #0e8077 !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+.primary-button:hover:not(:disabled) { background: #096960 !important; }
+
+/* Public landing page */
+
+/* Shared desktop workspace navigation and content canvas */
+
+/* Today workspace */
+
+/* Dashboard */
+
+/* Task list and productivity tools */
+
+/* Calendar, reminders, habits, and account settings */
+
+/* About, session warning, and general empty states */
+
+@media (max-width: 360px) {
+  html,
+body { min-width: 0 !important; }
+}
+
+/* Account creation follows the split-panel reference layout. */
+
+/* Reference-matched landing, auth, recovery, and Today surfaces */
+
+:root,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: 'Poppins', sans-serif !important;
+}
+
+/* Reminder preferences and task schedule layouts */
+
+/* Keep the shared backdrop visible beneath each route's content surfaces. */
+
+/* Blue and lime surfaces for the shared app canvas */
+
+:root {
+  --surface: rgb(57 132 165 / 10%);
+  --brand-canvas: #102b3b;
+  --brand-soft: rgb(178 215 78 / 5%);
+  --primary: #267890;
+  --primary-hover: #226e86;
+  --focus: #c5e65a;
+  --text-heading: #eef9fc;
+  --text-muted: #c1d6de;
+  --border: rgb(160 206 223 / 24%);
+  --border-color: rgb(160 206 223 / 24%);
+  --brand-shadow: 0 14px 38px rgb(3 14 22 / 20%);
+}
+
+body {
+  background-color: #102b3b !important;
+  color: #eef9fc;
+}
+
+/* Keep page structure transparent so the shared blue canvas remains visible. */

@@ -1,4 +1,4 @@
-# Daily Task Manager – Real-World Readiness Addendum
+# Jipange360 – Real-World Readiness Addendum
 
 Prepared 3 December 2026 · Builds on the Consolidated Security Assessment, Remediation Plan and Development Roadmap · Method: static review of the project source (server and client)
 
@@ -44,7 +44,7 @@ Before deleting anything, search the code to confirm it is not used elsewhere.
 | 10 | **Hard-coded `Africa/Nairobi`** | Wrong for anyone travelling or living elsewhere. | Per-user timezone setting. |
 | 11 | **Oversized assets:** `App.css` is about 249 KB with roughly 1,400 class rules in one file, and `fav.jpg` is about 709 KB | Slow first load on mobile data. | Split styles per page or use CSS modules, remove unused rules, and replace the favicon with a small SVG or PNG set. |
 | 12 | **The name "Reminders"** for a page that is only a filtered task list | It over-promises; nothing reminds the user. | Rename to "Due soon" until real reminders exist (section 5), then restore the name. |
-| 13 | **Inconsistent branding** (the home link is labelled "Wuod Atieno home" while the product is "Daily Task Manager") | Confuses users and screen-reader listeners. | Pick one name and use it everywhere. |
+| 13 | **Inconsistent branding** (older branding references may appear across the product) | Confuses users and screen-reader listeners. | Jipange360 is the name used everywhere. |
 
 ## 4. Other functions that need updates
 

@@ -1,6 +1,6 @@
-# Daily Task Manager
+# Jipange360
 
-Daily Task Manager is a full-stack productivity application for creating and organizing personal tasks. It provides secure account management, due-date reminders, a calendar view, and a dashboard for monitoring pending and completed work.
+Jipange360 is a full-stack productivity application for creating and organizing personal tasks. It provides secure account management, due-date reminders, a calendar view, and a dashboard for monitoring pending and completed work.
 
 ## Features
 
@@ -11,6 +11,8 @@ Daily Task Manager is a full-stack productivity application for creating and org
 - View scheduled tasks in a monthly calendar
 - View task statistics and progress in a dashboard
 - View reminders grouped by overdue, due-today, and upcoming status
+- Complete the three-step registration flow: account details, email verification, and reminder preferences
+- Review completed tasks, restore deleted tasks within 15 days, and permanently delete individual items or empty the bin
 - Update profile details, profile picture, password, and account settings
 - Permanently delete an account and its associated tasks and sessions
 - Switch between light and dark themes
@@ -88,35 +90,7 @@ TaskManager/
 
 ## PostgreSQL Setup
 
-Create a PostgreSQL database, then create the tables used by the application. The session table can be created automatically by `connect-pg-simple`, but the `users` and `tasks` tables must exist.
-
-```sql
-CREATE TABLE users (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR(40) NOT NULL,
-  email VARCHAR(255) UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL,
-  profile_picture TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE tasks (
-  id SERIAL PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  title VARCHAR(150) NOT NULL,
-  description TEXT,
-  due_date DATE,
-  priority VARCHAR(10) NOT NULL DEFAULT 'medium'
-    CHECK (priority IN ('low', 'medium', 'high')),
-  status VARCHAR(10) NOT NULL DEFAULT 'pending'
-    CHECK (status IN ('pending', 'completed')),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX tasks_user_id_idx ON tasks(user_id);
-CREATE INDEX tasks_due_date_idx ON tasks(due_date);
-CREATE UNIQUE INDEX users_email_lower_idx ON users (LOWER(email));
-```
+Create a PostgreSQL database and configure its connection in `server/.env`. The migration runner creates the initial `users` and `tasks` tables and applies the remaining schema changes in order. Run `cd server && npm run db:migrate` to initialize a new database or update an existing one. The session table can be created automatically by `connect-pg-simple`.
 
 ## Environment Configuration
 
@@ -128,15 +102,23 @@ NODE_ENV=development
 
 DB_HOST=localhost
 DB_PORT=5432
-DB_NAME=daily_task_manager
+DB_NAME=jipange360
 DB_USER=your_database_user
 DB_PASSWORD=your_database_password
 
 SESSION_SECRET=a-long-random-secret
 CLIENT_ORIGIN=http://localhost:5173
+SMTP_HOST=smtp.your-email-provider.example
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your-smtp-username
+SMTP_PASSWORD=your-smtp-password
+SMTP_FROM=Jipange360 <verify@your-domain.example>
 ```
 
-`CLIENT_ORIGIN` is required for production CORS configuration. Local development always allows `http://localhost:5173`.
+Registration verification, configured email reminders, password recovery, daily digests, and weekly reviews all use the same SMTP settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`. Use port `465` with `SMTP_SECURE=true` for implicit TLS, or port `587` with `SMTP_SECURE=false` for STARTTLS; the application requires TLS for non-secure SMTP connections. Use a sender address authorized by your provider, such as `Jipange360 <verify@your-domain.example>`. Verification codes are six digits, expire after 10 minutes, and are limited to five attempts. Password recovery codes expire after five minutes and are limited to five attempts. `CLIENT_ORIGIN` is used for production CORS. Existing deployments may continue using `EMAIL_FROM`; `SMTP_FROM` takes precedence.
+
+Run `cd server && npm run db:migrate` to apply pending database migrations in order. `20261210_email_verification_codes.sql` creates the verification-token table if it is missing, then adds verification-code safeguards; `20261210_password_recovery_codes.sql` creates the hashed, expiring password-recovery code store.
 
 Optionally create `client/.env.local`:
 
@@ -242,11 +224,12 @@ All task and dashboard routes require an authenticated session.
 - Status values are `pending` or `completed`
 - Completed tasks cannot be edited
 - Search is case-insensitive and applies to task titles
-- Time-sensitive views use the Africa/Nairobi timezone
+- Server-side due-date and reminder calculations use the timezone saved on each user's account
 
 ## Authentication and Security
 
 - Passwords are hashed with bcrypt using 12 salt rounds
+- Registration requires a 10-72 character password with letters, numbers, and symbols, accepts required Terms and Privacy consent, and saves the selected timezone (browser timezone by default, with Africa/Nairobi as fallback)
 - Authentication uses server-side sessions stored in PostgreSQL
 - Session cookies are HTTP-only
 - Production cookies use Secure and SameSite=None settings
