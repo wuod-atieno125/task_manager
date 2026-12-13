@@ -4,7 +4,7 @@
   "description": "Server-side API for Jipange360",
   "main": "server.js",
   "scripts": {
-    "test": "node --test test/**/*.test.js",
+    "test": "node --test",
     "start": "node server.js",
     "dev": "nodemon server.js",
     "lint": "eslint .",
