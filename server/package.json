@@ -36,7 +36,8 @@
     "nodemailer": "^10.6.6",
     "pg": "^8.23.1",
     "pg-boss": "^12.41.0",
-    "rrule": "^2.8.1"
+    "rrule": "^2.8.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "eslint": "^10.12.0",

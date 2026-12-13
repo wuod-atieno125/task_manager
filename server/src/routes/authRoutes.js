@@ -3,7 +3,7 @@ const express = require('express');
 const authController = require('../controllers/authController');
 const authMiddleware = require('../middleware/authMiddleware');
 const requireTrustedOrigin = require('../middleware/requireTrustedOrigin');
-const loginRateLimiter = require('../middleware/loginRateLimiter');
+const { loginRateLimiters } = require('../middleware/loginRateLimiter');
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 
 const router = express.Router();
@@ -46,7 +46,7 @@ router.post('/verify-email', verificationEmailRateLimiter, requireTrustedOrigin,
 router.post('/verification/resend', verificationEmailRateLimiter, requireTrustedOrigin, authController.resendVerification);
 router.post('/password/forgot', passwordRecoveryRequestRateLimiter, requireTrustedOrigin, authController.requestPasswordRecovery);
 router.post('/password/reset', passwordRecoveryResetRateLimiter, requireTrustedOrigin, authController.resetPasswordWithCode);
-router.post('/login', requireTrustedOrigin, loginRateLimiter, authController.login);
+router.post('/login', requireTrustedOrigin, ...loginRateLimiters, authController.login);
 router.get('/me', authController.getCurrentUser);
 router.post('/logout', requireTrustedOrigin, authController.logout);
 router.post('/session/extend', authMiddleware, requireTrustedOrigin, authController.extendSession);

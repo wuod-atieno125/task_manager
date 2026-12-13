@@ -1,8 +1,12 @@
 require('dotenv').config({ path: require('node:path').resolve(__dirname, '.env') });
 const { PgBoss } = require('pg-boss');
+const crypto = require('node:crypto');
 const pool = require('./src/config/database');
 const { rrulestr } = require('rrule');
 const emailService = require('./src/services/emailService');
+
+const MAX_DELIVERY_ATTEMPTS = 5;
+const CLAIM_RECOVERY_MS = 5 * 60 * 1000;
 
 const boss = new PgBoss({
   connectionString: process.env.DATABASE_URL,
@@ -27,30 +31,28 @@ async function heartbeat() {
 
 async function sendDueReminders() {
   const client = await pool.connect();
+  let reminders;
   try {
     await client.query('BEGIN');
     const { rows } = await client.query(`
-      UPDATE reminders
-      SET status='sent'
-      WHERE id IN (
+      WITH due AS (
         SELECT r.id FROM reminders r
         JOIN tasks t ON t.id=r.task_id
         WHERE r.status='scheduled'
-          AND r.remind_at<=now()
+          AND COALESCE(r.next_attempt_at, r.remind_at)<=now()
           AND t.status='pending'
           AND t.deleted_at IS NULL
         ORDER BY r.remind_at
         LIMIT 100
         FOR UPDATE SKIP LOCKED
       )
-      RETURNING *
+      UPDATE reminders r
+      SET status='processing',processing_started_at=now(),next_attempt_at=NULL
+      FROM due
+      WHERE r.id=due.id
+      RETURNING r.id,r.idempotency_key
     `);
-    for (const reminder of rows) {
-      await boss.send('jipange360.reminder.send', {
-        reminderId: reminder.id,
-        idempotencyKey: reminder.idempotency_key,
-      }, { singletonKey: reminder.idempotency_key });
-    }
+    reminders = rows;
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
@@ -58,6 +60,24 @@ async function sendDueReminders() {
   } finally {
     client.release();
   }
+
+  let dispatchError;
+  for (const reminder of reminders) {
+    try {
+      await boss.send('jipange360.reminder.send', {
+        reminderId: reminder.id,
+        idempotencyKey: reminder.idempotency_key,
+      }, { singletonKey: reminder.idempotency_key });
+    } catch (error) {
+      await pool.query(`
+        UPDATE reminders
+        SET status='scheduled',processing_started_at=NULL,next_attempt_at=now()+interval '30 seconds'
+        WHERE id=$1 AND status='processing'
+      `, [reminder.id]);
+      dispatchError ||= error;
+    }
+  }
+  if (dispatchError) throw dispatchError;
   await heartbeat();
 }
 
@@ -127,16 +147,52 @@ async function generateWeeklyReviews() {
 }
 
 async function recoverClaimedReminders() {
-  await pool.query(`
-    UPDATE reminders r
-    SET status='scheduled',cancelled_at=NULL
-    WHERE r.status='sent'
-      AND r.remind_at<=now()-interval '5 minutes'
-      AND NOT EXISTS (
-        SELECT 1 FROM notification_deliveries d
-        WHERE d.reminder_id=r.id
-      )
-  `);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(`
+      UPDATE reminders r
+      SET status='sent',processing_started_at=NULL,next_attempt_at=NULL
+      FROM notification_deliveries d
+      WHERE d.reminder_id=r.id AND d.status='sent' AND r.status='processing'
+    `);
+    await client.query(`
+      UPDATE notification_deliveries
+      SET status='failed',
+          processing_started_at=NULL,
+          last_error=COALESCE(last_error,'Worker claim expired before delivery was confirmed.')
+      WHERE status='processing'
+        AND processing_started_at < now() - ($1 * interval '1 millisecond')
+    `, [CLAIM_RECOVERY_MS]);
+    await client.query(`
+      UPDATE reminders r
+      SET status=CASE WHEN d.attempt_count >= $1 THEN 'failed' ELSE 'scheduled' END,
+          next_attempt_at=CASE
+            WHEN d.attempt_count >= $1 THEN NULL
+            ELSE now() + LEAST(30 * power(2, GREATEST(d.attempt_count - 1, 0)), 3600) * interval '1 second'
+          END,
+          processing_started_at=NULL
+      FROM notification_deliveries d
+      WHERE d.reminder_id=r.id AND d.status='failed' AND r.status='processing'
+    `, [MAX_DELIVERY_ATTEMPTS]);
+    await client.query(`
+      UPDATE reminders
+      SET status='scheduled',
+          processing_started_at=NULL,
+          next_attempt_at=now()+interval '30 seconds'
+      WHERE status='processing'
+        AND processing_started_at < now() - ($1 * interval '1 millisecond')
+        AND NOT EXISTS (
+          SELECT 1 FROM notification_deliveries d WHERE d.reminder_id=reminders.id
+        )
+    `, [CLAIM_RECOVERY_MS]);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 async function generateRecurringTasks() {
@@ -180,76 +236,207 @@ async function generateRecurringTasks() {
   }
 }
 
+async function claimReminderDelivery(reminderId) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(`
+      SELECT r.*,t.title,t.status AS task_status,t.deleted_at,u.email,
+             d.status AS delivery_status,d.attempt_count AS delivery_attempt_count,
+             d.processing_started_at AS delivery_started_at
+      FROM reminders r
+      LEFT JOIN tasks t ON t.id=r.task_id AND t.user_id=r.user_id
+      LEFT JOIN users u ON u.id=r.user_id
+      LEFT JOIN notification_deliveries d ON d.reminder_id=r.id AND d.channel=r.channel
+      WHERE r.id=$1 AND r.status='processing'
+      FOR UPDATE OF r
+    `, [reminderId]);
+    const reminder = rows[0];
+    if (!reminder) {
+      await client.query('COMMIT');
+      return null;
+    }
+    if (!reminder.task_id || reminder.task_status !== 'pending' || reminder.deleted_at) {
+      await client.query(`
+        UPDATE reminders SET status='cancelled',cancelled_at=now(),processing_started_at=NULL
+        WHERE id=$1
+      `, [reminderId]);
+      await client.query('COMMIT');
+      return null;
+    }
+    if (reminder.delivery_status === 'sent') {
+      await client.query(`
+        UPDATE reminders SET status='sent',processing_started_at=NULL,next_attempt_at=NULL
+        WHERE id=$1
+      `, [reminderId]);
+      await client.query('COMMIT');
+      return null;
+    }
+    if (reminder.delivery_status === 'processing' &&
+        new Date(reminder.delivery_started_at).getTime() > Date.now() - CLAIM_RECOVERY_MS) {
+      await client.query('COMMIT');
+      return null;
+    }
+
+    const previousAttempts = Number(reminder.delivery_attempt_count || 0);
+    if (previousAttempts >= MAX_DELIVERY_ATTEMPTS) {
+      await client.query(`
+        UPDATE notification_deliveries
+        SET status='failed',processing_started_at=NULL,
+            last_error=COALESCE(last_error,'Delivery attempt limit reached.')
+        WHERE reminder_id=$1 AND channel=$2
+      `, [reminder.id, reminder.channel]);
+      await client.query(`
+        UPDATE reminders SET status='failed',processing_started_at=NULL,next_attempt_at=NULL
+        WHERE id=$1
+      `, [reminderId]);
+      await client.query('COMMIT');
+      return null;
+    }
+
+    const { rows: deliveryRows } = await client.query(`
+      INSERT INTO notification_deliveries (
+        reminder_id,user_id,channel,status,attempt_count,processing_started_at
+      ) VALUES ($1,$2,$3,'processing',1,now())
+      ON CONFLICT (reminder_id,channel) DO UPDATE SET
+        status='processing',
+        attempt_count=notification_deliveries.attempt_count+1,
+        processing_started_at=now(),
+        last_error=NULL
+      WHERE notification_deliveries.status <> 'sent'
+      RETURNING attempt_count
+    `, [reminder.id, reminder.user_id, reminder.channel]);
+    if (!deliveryRows[0]) {
+      await client.query('COMMIT');
+      return null;
+    }
+
+    if (reminder.channel === 'in_app') {
+      await client.query(`
+        INSERT INTO notifications (reminder_id,user_id,type,task_id,title,body)
+        VALUES ($1,$2,'task due',$3,$4,$5)
+        ON CONFLICT (reminder_id) WHERE reminder_id IS NOT NULL DO NOTHING
+      `, [reminder.id, reminder.user_id, reminder.task_id, `Task due: ${reminder.title}`, reminder.title]);
+      await client.query(`
+        UPDATE notification_deliveries
+        SET status='sent',sent_at=now(),processing_started_at=NULL,last_error=NULL
+        WHERE reminder_id=$1 AND channel='in_app'
+      `, [reminder.id]);
+      await client.query(`
+        UPDATE reminders SET status='sent',processing_started_at=NULL,next_attempt_at=NULL
+        WHERE id=$1
+      `, [reminder.id]);
+      await client.query('COMMIT');
+      return null;
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    await client.query(`
+      UPDATE email_action_tokens SET used_at=now()
+      WHERE reminder_id=$1 AND action='open' AND used_at IS NULL
+    `, [reminder.id]);
+    const { rows: tokenRows } = await client.query(`
+      INSERT INTO email_action_tokens (token_hash,user_id,reminder_id,action,expires_at)
+      VALUES ($1,$2,$3,'open',now()+interval '48 hours')
+      RETURNING id
+    `, [tokenHash, reminder.user_id, reminder.id]);
+    await client.query('COMMIT');
+    return {
+      reminder,
+      rawToken,
+      actionTokenId: tokenRows[0].id,
+      attemptCount: deliveryRows[0].attempt_count,
+    };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function handleReminderDelivery(reminderId) {
+  const claim = await claimReminderDelivery(reminderId);
+  if (!claim) return;
+
+  const { reminder, rawToken, actionTokenId, attemptCount } = claim;
+  const appUrl = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+  const actionUrl = `${appUrl}/a/${rawToken}`;
+  let messageId;
+  try {
+    ({ messageId } = await emailService.sendEmail({
+      to: reminder.email,
+      subject: `Reminder: ${reminder.title}`,
+      text: `${reminder.title} is due. Confirm an action: ${actionUrl}`,
+      messageId: `<jipange360-reminder-${reminder.id}@jipange360.local>`,
+      headers: {
+        'List-Unsubscribe': `<${appUrl}/account>`,
+      },
+    }));
+  } catch (error) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        'UPDATE email_action_tokens SET used_at=now() WHERE id=$1 AND used_at IS NULL',
+        [actionTokenId]
+      );
+      await client.query(`
+        UPDATE notification_deliveries
+        SET status='failed',last_error=$2,processing_started_at=NULL
+        WHERE reminder_id=$1 AND channel='email' AND status='processing'
+      `, [reminder.id, String(error.code || error.message).slice(0, 500)]);
+      await client.query(`
+        UPDATE reminders
+        SET status=CASE WHEN $2 >= $3 THEN 'failed' ELSE 'scheduled' END,
+            next_attempt_at=CASE
+              WHEN $2 >= $3 THEN NULL
+              ELSE now() + LEAST(30 * power(2, GREATEST($2 - 1, 0)), 3600) * interval '1 second'
+            END,
+            processing_started_at=NULL
+        WHERE id=$1 AND status='processing'
+      `, [reminder.id, attemptCount, MAX_DELIVERY_ATTEMPTS]);
+      await client.query('COMMIT');
+    } catch (recordError) {
+      await client.query('ROLLBACK');
+      throw recordError;
+    } finally {
+      client.release();
+    }
+    console.error('Reminder email delivery failed:', error.code || error.message);
+    return;
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(`
+      UPDATE notification_deliveries
+      SET status='sent',sent_at=now(),provider_message_id=$2,processing_started_at=NULL,last_error=NULL
+      WHERE reminder_id=$1 AND channel='email' AND status='processing'
+    `, [reminder.id, String(messageId || '').slice(0, 200)]);
+    await client.query(`
+      UPDATE reminders
+      SET status='sent',processing_started_at=NULL,next_attempt_at=NULL
+      WHERE id=$1 AND status='processing'
+    `, [reminder.id]);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 async function main() {
   await boss.start();
   await boss.createQueue('jipange360.reminder.send');
   await boss.createQueue('jipange360.digest');
   await boss.createQueue('jipange360.weekly-review');
   await boss.work('jipange360.reminder.send', async ([job]) => {
-    const { reminderId } = job.data;
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-      const reminderResult = await client.query(`
-        SELECT r.*, t.title, u.email
-        FROM reminders r
-        JOIN tasks t ON t.id=r.task_id
-        JOIN users u ON u.id=r.user_id
-        WHERE r.id=$1 AND r.status='sent'
-      `, [reminderId]);
-      const reminder = reminderResult.rows[0];
-      if (!reminder) {
-        await client.query('COMMIT');
-        return;
-      }
-      await client.query(`
-        INSERT INTO notification_deliveries (
-          reminder_id,user_id,channel,status,attempt_count,sent_at
-        ) VALUES ($1,$2,$3,'sent',1,now())
-        ON CONFLICT DO NOTHING
-      `, [reminder.id, reminder.user_id, reminder.channel]);
-      if (reminder.channel === 'in_app') {
-        await client.query(`
-          INSERT INTO notifications (user_id,type,task_id,title,body)
-          SELECT $1,'task due',$2,$3,$4
-          WHERE NOT EXISTS (
-            SELECT 1 FROM notifications
-            WHERE user_id=$1 AND task_id=$2 AND type='task due'
-              AND created_at>now()-interval '5 minutes'
-          )
-        `, [reminder.user_id, reminder.task_id, `Task due: ${reminder.title}`, reminder.title]);
-      }
-      if (reminder.channel === 'email') {
-        const crypto = require('node:crypto');
-        const rawToken = crypto.randomBytes(32).toString('hex');
-        const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
-        await client.query(`
-          INSERT INTO email_action_tokens (token_hash,user_id,reminder_id,action,expires_at)
-          VALUES ($1,$2,$3,'open',now()+interval '48 hours')
-          ON CONFLICT (token_hash) DO NOTHING
-        `, [tokenHash, reminder.user_id, reminder.id]);
-        const appUrl = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
-        const actionUrl = `${appUrl}/a/${rawToken}`;
-        const { messageId } = await emailService.sendEmail({
-          to: reminder.email,
-          subject: `Reminder: ${reminder.title}`,
-          text: `${reminder.title} is due. Confirm an action: ${actionUrl}`,
-          headers: {
-            'List-Unsubscribe': `<${appUrl}/account>`,
-          },
-        });
-        await client.query(`
-          UPDATE notification_deliveries SET provider_message_id=$2
-          WHERE reminder_id=$1 AND channel='email'
-        `, [reminder.id, String(messageId || '').slice(0, 200)]);
-      }
-      await client.query('COMMIT');
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
+    await handleReminderDelivery(job.data.reminderId);
   });
   await boss.work('jipange360.digest', async ([job]) => {
     const { userId, email, timezone, idempotencyKey, emailEnabled, inAppEnabled } = job.data;
@@ -326,7 +513,16 @@ async function main() {
   console.log('Jipange360 worker started');
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}
+
+module.exports = {
+  sendDueReminders,
+  recoverClaimedReminders,
+  claimReminderDelivery,
+  handleReminderDelivery,
+};
