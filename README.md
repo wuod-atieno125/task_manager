@@ -107,6 +107,11 @@ DB_USER=your_database_user
 DB_PASSWORD=your_database_password
 
 SESSION_SECRET=a-long-random-secret
+SESSION_ABSOLUTE_TIMEOUT_MS=86400000
+LOGIN_RATE_LIMIT=5
+LOGIN_ACCOUNT_RATE_LIMIT=10
+LOGIN_IP_RATE_LIMIT=30
+LOGIN_RATE_WINDOW_MS=900000
 CLIENT_ORIGIN=http://localhost:5173
 SMTP_HOST=smtp.your-email-provider.example
 SMTP_PORT=587
@@ -118,7 +123,9 @@ SMTP_FROM=Jipange360 <verify@your-domain.example>
 
 Registration verification, configured email reminders, password recovery, daily digests, and weekly reviews all use the same SMTP settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`. Use port `465` with `SMTP_SECURE=true` for implicit TLS, or port `587` with `SMTP_SECURE=false` for STARTTLS; the application requires TLS for non-secure SMTP connections. Use a sender address authorized by your provider, such as `Jipange360 <verify@your-domain.example>`. Verification codes are six digits, expire after 10 minutes, and are limited to five attempts. Password recovery codes expire after five minutes and are limited to five attempts. `CLIENT_ORIGIN` is used for production CORS. Existing deployments may continue using `EMAIL_FROM`; `SMTP_FROM` takes precedence.
 
-Run `cd server && npm run db:migrate` to apply pending database migrations in order. `20261210_email_verification_codes.sql` creates the verification-token table if it is missing, then adds verification-code safeguards; `20261210_password_recovery_codes.sql` creates the hashed, expiring password-recovery code store.
+Login throttling applies per IP/email pair, per normalized account, and per IP. The defaults are 5, 10, and 30 attempts respectively in a 15-minute window; configure them with `LOGIN_RATE_LIMIT`, `LOGIN_ACCOUNT_RATE_LIMIT`, `LOGIN_IP_RATE_LIMIT`, and `LOGIN_RATE_WINDOW_MS`. Sessions retain a 10-minute idle timeout and also expire after 24 hours by default; `SESSION_ABSOLUTE_TIMEOUT_MS` controls the absolute maximum.
+
+Run `cd server && npm run db:migrate` to apply pending database migrations in order. `20261210_email_verification_codes.sql` creates the verification-token table if it is missing, then adds verification-code safeguards; `20261210_password_recovery_codes.sql` creates the hashed, expiring password-recovery code store; `20261212_security_audit_remediations.sql` adds pending-email verification and reminder-delivery state fields.
 
 Optionally create `client/.env.local`:
 
@@ -229,15 +236,15 @@ All task and dashboard routes require an authenticated session.
 ## Authentication and Security
 
 - Passwords are hashed with bcrypt using 12 salt rounds
-- Registration requires a 10-72 character password with letters, numbers, and symbols, accepts required Terms and Privacy consent, and saves the selected timezone (browser timezone by default, with Africa/Nairobi as fallback)
+- Registration requires an 8-72 byte password with letters, numbers, and symbols, verifies the email address, and saves the selected timezone (browser timezone by default, with Africa/Nairobi as fallback)
 - Authentication uses server-side sessions stored in PostgreSQL
-- Session cookies are HTTP-only
-- Production cookies use Secure and SameSite=None settings
+- Session cookies are HTTP-only, production cookies are Secure, and sessions use SameSite=Lax with a 10-minute idle timeout and 24-hour absolute lifetime by default
 - CORS is restricted to the configured frontend origin
 - Helmet adds standard HTTP security headers
 - Task queries enforce ownership using `req.session.userId`
 - Profile and account operations include trusted-origin middleware
-- Profile picture uploads are accepted only as PNG, JPEG, or WebP data under 1 MB
+- Email changes remain pending until the new address is verified; the previous address is notified
+- Profile pictures are decoded, size-limited, and normalized to JPEG before storage
 
 ## Production Notes
 

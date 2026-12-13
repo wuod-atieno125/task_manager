@@ -60,7 +60,7 @@ function assertEmailConfigured() {
   getEmailConfig();
 }
 
-async function sendEmail({ to, subject, text, html, headers }) {
+async function sendEmail({ to, subject, text, html, headers, messageId }) {
   const config = getEmailConfig();
   try {
     const result = await getTransport(config).sendMail({
@@ -70,6 +70,7 @@ async function sendEmail({ to, subject, text, html, headers }) {
       text,
       html,
       headers,
+      messageId,
     });
     return { messageId: result.messageId };
   } catch (error) {

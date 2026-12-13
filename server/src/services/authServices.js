@@ -1,6 +1,7 @@
 
 const bycript = require('bcrypt');
 const crypto = require('node:crypto');
+const sharp = require('sharp');
 
 const userRepository = require('../repositories/userRepository');
 const pool = require('../config/database');
@@ -167,13 +168,20 @@ function hashVerificationCode(userId, salt, code) {
   return crypto.createHmac('sha256', secret).update(`${userId}:${salt}:${code}`).digest('hex');
 }
 
-async function createEmailVerificationCode(userId) {
+async function createEmailVerificationCode(userId, expectedPendingEmail) {
   assertVerificationEmailConfigured();
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [userId]);
+    const { rows: userRows } = await client.query(
+      'SELECT id, pending_email FROM users WHERE id=$1 FOR UPDATE',
+      [userId]
+    );
+    if (!userRows[0]) throw accountError('Account not found. Please log in again.', 401);
+    if (expectedPendingEmail && userRows[0].pending_email !== expectedPendingEmail) {
+      throw accountError('A newer email change request replaced this one. Review your profile and try again.', 409);
+    }
     await client.query(
       'UPDATE email_verification_tokens SET used_at=now() WHERE user_id=$1 AND used_at IS NULL',
       [userId]
@@ -200,7 +208,7 @@ async function resendVerificationEmail(email) {
   }
   assertVerificationEmailConfigured();
   const user = await userRepository.findUserByEmailForVerification(email.trim().toLowerCase());
-  if (!user || user.email_verified) return;
+  if (!user || (user.email_verified && !user.pending_email)) return;
   const code = await createEmailVerificationCode(user.id);
   await sendVerificationEmail(user, code);
 }
@@ -217,13 +225,15 @@ async function verifyEmail(email, code) {
   try {
     await client.query('BEGIN');
     const { rows } = await client.query(
-      `SELECT t.id, t.user_id, t.token_hash, t.token_salt, t.attempt_count
+      `SELECT t.id, t.user_id, t.token_hash, t.token_salt, t.attempt_count,
+              u.email, u.pending_email
        FROM email_verification_tokens t
        JOIN users u ON u.id=t.user_id
-       WHERE u.email=$1 AND t.used_at IS NULL AND t.expires_at > now()
+       WHERE (u.email=$1 AND u.email_verified=false OR u.pending_email=$1)
+         AND t.used_at IS NULL AND t.expires_at > now()
        ORDER BY t.created_at DESC
        LIMIT 1
-       FOR UPDATE OF t`,
+       FOR UPDATE OF t, u`,
       [normalEmail]
     );
     if (!rows[0]) {
@@ -249,7 +259,11 @@ async function verifyEmail(email, code) {
     } else {
       userId = rows[0].user_id;
       await client.query(
-        'UPDATE users SET email_verified = true WHERE id = $1 AND email_verified = false',
+        `UPDATE users
+         SET email = COALESCE(pending_email, email),
+             pending_email = NULL,
+             email_verified = true
+         WHERE id = $1 AND (email_verified = false OR pending_email IS NOT NULL)`,
         [userId]
       );
       await client.query(
@@ -442,7 +456,7 @@ function normalizeTimezone(timezone) {
   }
 }
 
-function validateProfilePicture(value) {
+async function validateProfilePicture(value) {
   if (value === undefined || value === null || value === '') return null;
   if (typeof value !== 'string') throw accountError('Invalid profile picture.', 400);
   const match = value.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
@@ -451,13 +465,34 @@ function validateProfilePicture(value) {
   if (imageBytes.length > 1024 * 1024) {
     throw accountError('Profile pictures must be 1 MB or smaller.', 400);
   }
-  const validImage = match[1] === 'png'
-    ? imageBytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-    : match[1] === 'jpeg'
-      ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
-      : imageBytes.toString('ascii', 0, 4) === 'RIFF' && imageBytes.toString('ascii', 8, 12) === 'WEBP';
-  if (!validImage) throw accountError('The uploaded file is not a valid image.', 400);
-  return value;
+  try {
+    const image = sharp(imageBytes, { limitInputPixels: 16_000_000, failOn: 'error' });
+    const metadata = await image.metadata();
+    if (
+      metadata.format !== match[1] ||
+      !metadata.width ||
+      !metadata.height ||
+      metadata.width * metadata.height > 16_000_000
+    ) {
+      throw accountError('The uploaded file is not a valid supported image.', 400);
+    }
+
+    for (const quality of [85, 75, 65, 55]) {
+      const normalized = await sharp(imageBytes, { limitInputPixels: 16_000_000, failOn: 'error' })
+        .rotate()
+        .resize(1024, 1024, { fit: 'inside', withoutEnlargement: true })
+        .flatten({ background: '#ffffff' })
+        .jpeg({ quality, mozjpeg: true })
+        .toBuffer();
+      if (normalized.length <= 1024 * 1024) {
+        return `data:image/jpeg;base64,${normalized.toString('base64')}`;
+      }
+    }
+    throw accountError('Profile pictures must be 1 MB or smaller after processing.', 400);
+  } catch (error) {
+    if (error.statusCode) throw error;
+    throw accountError('The uploaded file is not a valid supported image.', 400);
+  }
 }
 
 async function updateProfile(userId, { name, email, profilePicture, currentPassword, timezone, workDays, workStart, workEnd } = {}) {
@@ -474,7 +509,10 @@ async function updateProfile(userId, { name, email, profilePicture, currentPassw
   }
   const existingUser = await userRepository.findUserCredentialsById(userId);
   if (!existingUser) throw accountError('Account not found. Please log in again.', 401);
-  if (normalEmail !== existingUser.email.toLowerCase()) {
+  const currentEmail = existingUser.email.toLowerCase();
+  const pendingEmail = existingUser.pending_email?.toLowerCase() || null;
+  const emailTargetChanged = normalEmail !== (pendingEmail || currentEmail);
+  if (emailTargetChanged && normalEmail !== currentEmail) {
     if (typeof currentPassword !== 'string' || !(await bycript.compare(currentPassword, existingUser.password_hash))) {
       throw accountError('Enter your current password to change your email.', 401);
     }
@@ -484,13 +522,13 @@ async function updateProfile(userId, { name, email, profilePicture, currentPassw
   }
   const safePicture = profilePicture === undefined
     ? existingUser.profile_picture
-    : validateProfilePicture(profilePicture);
+    : await validateProfilePicture(profilePicture);
   const normalTimezone = timezone === undefined ? undefined : normalizeTimezone(timezone);
   if (workDays !== undefined && (!Array.isArray(workDays) || workDays.some((day) => !Number.isInteger(day) || day < 1 || day > 7))) {
     throw accountError('Work days must contain values from 1 to 7.', 400);
   }
   try {
-    return await userRepository.updateUserProfile(userId, {
+    const updatedUser = await userRepository.updateUserProfile(userId, {
       name: normalName,
       email: normalEmail,
       profilePicture: safePicture,
@@ -499,6 +537,31 @@ async function updateProfile(userId, { name, email, profilePicture, currentPassw
       workStart: workStart || null,
       workEnd: workEnd || null,
     });
+    if (!updatedUser) throw accountError('Account not found. Please log in again.', 401);
+
+    if (normalEmail !== currentEmail && emailTargetChanged) {
+      const code = await createEmailVerificationCode(userId, normalEmail);
+      const deliveryResults = await Promise.allSettled([
+        sendVerificationEmail({ email: normalEmail }, code),
+        emailService.sendEmail({
+          to: existingUser.email,
+          subject: 'Jipange360 email change requested',
+          text: `A request was made to change your Jipange360 account email address. If you did not make this request, secure your account by changing your password and contacting support.`,
+        }),
+      ]);
+      const failures = deliveryResults.filter((result) => result.status === 'rejected');
+      if (failures.length) {
+        for (const failure of failures) {
+          console.error('Email change notification delivery failed:', failure.reason?.code || failure.reason?.message);
+        }
+        throw accountError(
+          'The email change is pending verification, but one or more notification emails could not be sent. You can request a new verification code.',
+          503
+        );
+      }
+    }
+
+    return updatedUser;
   } catch (error) {
     if (error.code === '23505') throw accountError('An account with this email already exists.', 409);
     throw error;

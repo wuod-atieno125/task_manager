@@ -16,6 +16,9 @@ const pool = {
   async connect() {
     return {
       async query(query, values = []) {
+        if (query.includes('SELECT id, pending_email FROM users')) {
+          return { rows: [{ id: values[0], pending_email: null }] };
+        }
         if (query.includes('INSERT INTO email_verification_tokens')) {
           insertedValues = values;
           return { rows: [] };

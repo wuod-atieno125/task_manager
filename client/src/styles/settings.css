@@ -587,6 +587,14 @@
   gap: 17px;
 }
 
+.account-page .account-form-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .account-page .account-field {
   display: flex;
   min-width: 0;
@@ -1004,12 +1012,21 @@
   border-radius: 50%;
   background: rgb(16 43 59 / 11%);
   box-shadow: var(--brand-shadow);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.profile-picture-crop-preview.is-dragging {
+  cursor: grabbing;
 }
 
 .profile-picture-crop-preview img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
+  user-select: none;
   transition: transform 120ms ease;
 }
 

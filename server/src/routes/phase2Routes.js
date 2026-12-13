@@ -136,7 +136,7 @@ router.post('/today/defer', requireTrustedOrigin, asyncHandler(async (req,res)=>
   for (const task of rows) {
     await pool.query(`
       INSERT INTO task_activity(task_id,user_id,action,to_json)
-      VALUES ($1,$2,'defer',jsonb_build_object('due_date',$3))
+      VALUES ($1,$2,'defer',jsonb_build_object('due_date',$3::date))
     `,[task.id,req.session.userId,date]);
   }
   res.json({status:'success',data:rows});
@@ -175,7 +175,7 @@ router.post('/tasks/overdue/move-to-tomorrow', requireTrustedOrigin, asyncHandle
   for (const task of rows) {
     await pool.query(`
       INSERT INTO task_activity(task_id,user_id,action,to_json)
-      VALUES ($1,$2,'move_to_tomorrow',jsonb_build_object('due_date',$3))
+      VALUES ($1,$2,'move_to_tomorrow',jsonb_build_object('due_date',$3::date))
     `,[task.id,req.session.userId,String(task.due_date).slice(0,10)]);
   }
   res.json({status:'success',data:rows});
@@ -194,7 +194,7 @@ router.post('/tasks/:id/reschedule', requireTrustedOrigin, asyncHandler(async (r
   if(!rows[0]) throw Object.assign(new Error('Task not found.'),{statusCode:404});
   await pool.query(`
     INSERT INTO task_activity(task_id,user_id,action,to_json)
-    VALUES ($1,$2,'reschedule',jsonb_build_object('due_date',$3))
+    VALUES ($1,$2,'reschedule',jsonb_build_object('due_date',$3::date))
   `,[rows[0].id,req.session.userId,dueDate]);
   await reminderService.regenerateForTask(rows[0]);
   res.json({status:'success',data:rows[0]});
@@ -213,7 +213,7 @@ router.post('/tasks/:id/drop', requireTrustedOrigin, asyncHandler(async (req,res
   `,[rows[0].id,req.session.userId]);
   await pool.query(`
     INSERT INTO task_activity(task_id,user_id,action,to_json)
-    VALUES ($1,$2,'drop',jsonb_build_object('deleted_at',$3))
+    VALUES ($1,$2,'drop',jsonb_build_object('deleted_at',$3::timestamptz))
   `,[rows[0].id,req.session.userId,new Date().toISOString()]);
   res.json({status:'success',data:{id:rows[0].id,dropped:true}});
 }));

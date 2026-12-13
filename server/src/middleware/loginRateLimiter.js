@@ -1,7 +1,11 @@
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const crypto = require('node:crypto');
 const pool = require('../config/database');
 
 const windowMs = Number(process.env.LOGIN_RATE_WINDOW_MS || 15 * 60 * 1000);
+const pairLimit = Number(process.env.LOGIN_RATE_LIMIT || 5);
+const accountLimit = Number(process.env.LOGIN_ACCOUNT_RATE_LIMIT || 10);
+const ipLimit = Number(process.env.LOGIN_IP_RATE_LIMIT || 30);
 
 class PostgresLoginAttemptStore {
   constructor(windowMilliseconds) {
@@ -72,27 +76,44 @@ class PostgresLoginAttemptStore {
   }
 }
 
-const loginAttemptStore = new PostgresLoginAttemptStore(windowMs);
+function hashedKey(value) {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
 
-const loginRateLimiter = rateLimit({
-  windowMs,
-  limit: Number(process.env.LOGIN_RATE_LIMIT || 5),
-  store: loginAttemptStore,
-  keyGenerator: (req) => {
-    const email = typeof req.body?.email === 'string'
-      ? req.body.email.trim().toLowerCase()
-      : 'unknown';
-    return `${ipKeyGenerator(req.ip)}|${email}`;
-  },
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  handler: (req, res) => {
-    res.status(429).json({
-      status: 'error',
-      message: 'Too many login attempts. Please wait before trying again.',
-    });
-  },
-});
+function getLoginRateLimitKeys(req) {
+  const email = typeof req.body?.email === 'string'
+    ? req.body.email.trim().toLowerCase()
+    : 'unknown';
+  const ip = ipKeyGenerator(req.ip);
+  return {
+    pair: hashedKey(`pair:${ip}:${email}`),
+    account: hashedKey(`account:${email}`),
+    ip: hashedKey(`ip:${ip}`),
+  };
+}
 
-module.exports = loginRateLimiter;
+function createLoginRateLimiter(limit, keyGenerator) {
+  return rateLimit({
+    windowMs,
+    limit,
+    store: new PostgresLoginAttemptStore(windowMs),
+    keyGenerator,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+    handler: (req, res) => {
+      res.status(429).json({
+        status: 'error',
+        message: 'Too many login attempts. Please wait before trying again.',
+      });
+    },
+  });
+}
+
+const loginRateLimiters = [
+  createLoginRateLimiter(pairLimit, (req) => getLoginRateLimitKeys(req).pair),
+  createLoginRateLimiter(accountLimit, (req) => getLoginRateLimitKeys(req).account),
+  createLoginRateLimiter(ipLimit, (req) => getLoginRateLimitKeys(req).ip),
+];
+
+module.exports = { loginRateLimiters, getLoginRateLimitKeys };

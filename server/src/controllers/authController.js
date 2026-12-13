@@ -33,6 +33,7 @@ const verifyEmail = asyncHandler(async (req, res) => {
       });
     }
     req.session.userId = user.id;
+    req.session.createdAt = Date.now();
     return res.status(200).json({
       status: 'success',
       message: 'Email verified.',
@@ -76,6 +77,7 @@ const login = asyncHandler(async (req, res) => {
       });
     }
     req.session.userId = user.id;
+    req.session.createdAt = Date.now();
     return res.status(200).json({
       status: 'success',
       message: 'Login successful.',
