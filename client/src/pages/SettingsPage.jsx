@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { FiCamera, FiEye, FiEyeOff, FiLogOut, FiTrash2, FiUser } from 'react-icons/fi'
 import { useAuth } from '../context/useAuth.js'
 import { deleteAccount, updatePassword, updateProfile } from '../services/accountService.js'
+import { apiRequest } from '../services/api.js'
 import { isStrongPassword, passwordPolicyMessage } from '../services/passwordPolicy.js'
 import WorkspaceSidebar from '../components/WorkspaceSidebar.jsx'
 import { getNotificationSettings, updateNotificationSettings } from '../services/notificationSettingsService.js'
@@ -79,13 +80,16 @@ function SettingsPage() {
   const navigate = useNavigate()
   const [profile, setProfile] = useState({
     name: user?.name || user?.username || '',
-    email: user?.email || '',
+    email: user?.pending_email || user?.email || '',
     currentPassword: '',
     timezone: user?.timezone || 'Africa/Nairobi',
   })
   const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' })
   const [notice, setNotice] = useState('')
   const [profileError, setProfileError] = useState('')
+  const [emailVerificationCode, setEmailVerificationCode] = useState('')
+  const [emailVerificationError, setEmailVerificationError] = useState('')
+  const [emailVerificationBusy, setEmailVerificationBusy] = useState(false)
   const [passwordError, setPasswordError] = useState('')
   const [accessError, setAccessError] = useState('')
   const [notificationError, setNotificationError] = useState('')
@@ -98,6 +102,8 @@ function SettingsPage() {
   const [cropPosition, setCropPosition] = useState({ x: 50, y: 50 })
   const [cropZoom, setCropZoom] = useState(1)
   const [cropBusy, setCropBusy] = useState(false)
+  const [cropDragging, setCropDragging] = useState(false)
+  const cropDragRef = useRef(null)
   const pictureInputRef = useRef(null)
   const [deletePassword, setDeletePassword] = useState('')
   const [notificationSettings, setNotificationSettings] = useState({
@@ -194,6 +200,39 @@ function SettingsPage() {
     }
   }
 
+  function startCropDrag(event) {
+    if (event.button !== 0) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    cropDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      position: cropPosition,
+    }
+    setCropDragging(true)
+  }
+
+  function moveCrop(event) {
+    const drag = cropDragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const x = drag.position.x - ((event.clientX - drag.startX) / bounds.width) * 100
+    const y = drag.position.y - ((event.clientY - drag.startY) / bounds.height) * 100
+    setCropPosition({
+      x: Math.max(0, Math.min(100, x)),
+      y: Math.max(0, Math.min(100, y)),
+    })
+  }
+
+  function endCropDrag(event) {
+    if (cropDragRef.current?.pointerId !== event.pointerId) return
+    cropDragRef.current = null
+    setCropDragging(false)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
+
   async function saveProfile(event) {
     event.preventDefault()
     setNotice('')
@@ -207,7 +246,7 @@ function SettingsPage() {
     }
     const hasProfileChanges =
       profile.name.trim() !== (user?.name || user?.username || '').trim() ||
-      profile.email.trim().toLowerCase() !== (user?.email || '').trim().toLowerCase() ||
+      profile.email.trim().toLowerCase() !== (user?.pending_email || user?.email || '').trim().toLowerCase() ||
       profile.timezone !== (user?.timezone || 'Africa/Nairobi') ||
       (picture || null) !== (user?.profile_picture || null)
     if (!hasProfileChanges) return
@@ -222,9 +261,11 @@ function SettingsPage() {
         timezone: profile.timezone,
       })
       setUser(updatedUser)
-      setProfile({ name: updatedUser.name, email: updatedUser.email, currentPassword: '', timezone: updatedUser.timezone || 'Africa/Nairobi' })
+      setProfile({ name: updatedUser.name, email: updatedUser.pending_email || updatedUser.email, currentPassword: '', timezone: updatedUser.timezone || 'Africa/Nairobi' })
       setPicture(updatedUser.profile_picture || '')
-      setNotice('Profile updated successfully.')
+      setNotice(updatedUser.pending_email
+        ? 'Profile updated. Verify the new email address to complete the change.'
+        : 'Profile updated successfully.')
     } catch (requestError) {
       if (/picture.*1 mb|1 mb.*picture/i.test(requestError.message || '')) {
         setPictureError(requestError.message)
@@ -232,6 +273,51 @@ function SettingsPage() {
       setProfileError(requestError.message || 'Could not update your profile.')
     } finally {
       setActionBusy('profile', false)
+    }
+  }
+
+  async function verifyPendingEmail(event) {
+    event.preventDefault()
+    setEmailVerificationError('')
+    if (!/^\d{6}$/.test(emailVerificationCode)) {
+      setEmailVerificationError('Enter the six-digit verification code.')
+      return
+    }
+
+    setEmailVerificationBusy(true)
+    try {
+      const response = await apiRequest('/auth/verify-email', {
+        method: 'POST',
+        body: JSON.stringify({ email: user.pending_email, code: emailVerificationCode }),
+      })
+      setUser(response.data.user)
+      setProfile((current) => ({
+        ...current,
+        email: response.data.user.email,
+        currentPassword: '',
+      }))
+      setEmailVerificationCode('')
+      setNotice('Your new email address has been verified.')
+    } catch (requestError) {
+      setEmailVerificationError(requestError.message || 'Could not verify the new email address.')
+    } finally {
+      setEmailVerificationBusy(false)
+    }
+  }
+
+  async function resendPendingEmailCode() {
+    setEmailVerificationError('')
+    setEmailVerificationBusy(true)
+    try {
+      const response = await apiRequest('/auth/verification/resend', {
+        method: 'POST',
+        body: JSON.stringify({ email: user.pending_email }),
+      })
+      setNotice(response.message || 'A new verification code was sent.')
+    } catch (requestError) {
+      setEmailVerificationError(requestError.message || 'Could not resend the verification code.')
+    } finally {
+      setEmailVerificationBusy(false)
     }
   }
 
@@ -353,10 +439,19 @@ function SettingsPage() {
           {cropSource && (
             <section className="profile-picture-cropper" aria-labelledby="profile-picture-crop-heading">
               <div className="profile-picture-crop-content">
-                <div className="profile-picture-crop-preview">
+                <div
+                  className={`profile-picture-crop-preview${cropDragging ? ' is-dragging' : ''}`}
+                  role="group"
+                  aria-label="Drag the picture to adjust its crop"
+                  onPointerDown={startCropDrag}
+                  onPointerMove={moveCrop}
+                  onPointerUp={endCropDrag}
+                  onPointerCancel={endCropDrag}
+                >
                   <img
                     src={cropSource}
                     alt="Preview of the profile picture crop"
+                    draggable="false"
                     style={{
                       objectPosition: `${cropPosition.x}% ${cropPosition.y}%`,
                       transform: `scale(${cropZoom})`,
@@ -365,7 +460,7 @@ function SettingsPage() {
                 </div>
                 <div className="profile-picture-crop-controls">
                   <h3 id="profile-picture-crop-heading">Crop your picture</h3>
-                  <p>Adjust the zoom and position, then use the circular preview.</p>
+                  <p>Drag the picture in the circular preview, or adjust the sliders.</p>
                   <label>
                     Zoom
                     <input type="range" min="1" max="3" step="0.01" value={cropZoom} onChange={(event) => setCropZoom(Number(event.target.value))} />
@@ -394,6 +489,7 @@ function SettingsPage() {
             <div className="account-field">
               <label htmlFor="account-email">Email address</label>
               <input id="account-email" type="email" autoComplete="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} required />
+              {user?.pending_email && <small>A verification code was sent to this address. Your current email remains active until you verify it.</small>}
             </div>
             <div className="account-field">
               <label htmlFor="account-timezone">Timezone</label>
@@ -411,6 +507,33 @@ function SettingsPage() {
             {profileError && <p className="form-error account-form-error" role="alert">{profileError}</p>}
             <button className="primary-button" type="submit" disabled={busyActions.profile}>{busyActions.profile ? 'Saving…' : 'Save profile'}</button>
           </form>
+          {user?.pending_email && (
+            <form className="account-form account-profile-form" onSubmit={verifyPendingEmail}>
+              <div className="account-field">
+                <label htmlFor="pending-email-verification-code">Verification code for {user.pending_email}</label>
+                <input
+                  id="pending-email-verification-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={emailVerificationCode}
+                  onChange={(event) => setEmailVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                  required
+                />
+              </div>
+              {emailVerificationError && <p className="form-error account-form-error" role="alert">{emailVerificationError}</p>}
+              <div className="account-form-actions">
+                <button className="primary-button" type="submit" disabled={emailVerificationBusy || emailVerificationCode.length !== 6}>
+                  {emailVerificationBusy ? 'Verifying…' : 'Verify new email'}
+                </button>
+                <button className="secondary-button" type="button" onClick={resendPendingEmailCode} disabled={emailVerificationBusy}>
+                  Resend code
+                </button>
+              </div>
+            </form>
+          )}
         </section>
 
         <section className="account-card" id="security-settings" aria-labelledby="password-heading">

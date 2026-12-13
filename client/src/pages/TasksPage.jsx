@@ -11,7 +11,6 @@ import {
   deleteTask,
   updateTask,
   reopenTask,
-  parseTaskCapture,
   getCashDue,
   createRecurringTask,
   applyTaskTemplate,
@@ -69,7 +68,6 @@ function TasksPage() {
   const [amountCents, setAmountCents] = useState('')
   const [currency, setCurrency] = useState('KES')
   const [category, setCategory] = useState('')
-  const [notes, setNotes] = useState('')
   const [tags, setTags] = useState('')
   const [creating, setCreating] = useState(false)
   const [formError, setFormError] = useState('')
@@ -83,10 +81,6 @@ function TasksPage() {
   const [dateFilter, setDateFilter] = useState('')
   const [sort, setSort] = useState('created_at')
   const [sortDirection, setSortDirection] = useState('desc')
-  const [captureText, setCaptureText] = useState('')
-  const [capturePreview, setCapturePreview] = useState(null)
-  const [captureError, setCaptureError] = useState('')
-  const [captureBusy, setCaptureBusy] = useState(false)
   const [productivityBusy, setProductivityBusy] = useState(false)
   const [cashSummary, setCashSummary] = useState(null)
   const [templateId, setTemplateId] = useState('semester')
@@ -158,57 +152,6 @@ function TasksPage() {
     window.addEventListener('keydown', handleDialogKeyDown)
     return () => window.removeEventListener('keydown', handleDialogKeyDown)
   }, [deleteTarget, deletingTask])
-
-  useEffect(() => {
-    function handleQuickCaptureShortcut(event) {
-      if (event.key.toLowerCase() === 'q' && !event.ctrlKey && !event.metaKey && !event.altKey &&
-        !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) {
-        event.preventDefault()
-        document.getElementById('quick-capture-input')?.focus()
-      }
-    }
-    window.addEventListener('keydown', handleQuickCaptureShortcut)
-    return () => window.removeEventListener('keydown', handleQuickCaptureShortcut)
-  }, [])
-
-  async function handleParseCapture(event) {
-    event.preventDefault()
-    setCaptureBusy(true)
-    setCaptureError('')
-    try {
-      const preview = await parseTaskCapture(captureText)
-      setCapturePreview(preview)
-    } catch (err) {
-      setCaptureError(err.message || 'Could not interpret this task.')
-    } finally {
-      setCaptureBusy(false)
-    }
-  }
-
-  async function handleSaveCapture() {
-    if (!capturePreview?.title) return
-    setCaptureBusy(true)
-    setCaptureError('')
-    try {
-      const dueDate = capturePreview.dueAt
-        ? String(capturePreview.dueAt).slice(0, 10)
-        : getLocalDateString()
-      const created = await createTask({
-        title: capturePreview.title,
-        description: '',
-        dueDate,
-        priority: capturePreview.priority || 'medium',
-        estimateMinutes: capturePreview.estimate || undefined,
-      })
-      setTasks((current) => [created, ...current])
-      setCaptureText('')
-      setCapturePreview(null)
-    } catch (err) {
-      setCaptureError(err.message || 'Could not save this task.')
-    } finally {
-      setCaptureBusy(false)
-    }
-  }
 
   async function handleLoadCashSummary() {
     setProductivityBusy(true)
@@ -308,12 +251,11 @@ function TasksPage() {
         description: description.trim(),
         dueDate,
         priority,
-        dueAt: dueAt || null,
+        dueAt: dueDate && dueAt ? `${dueDate}T${dueAt}:00` : null,
         estimateMinutes: estimateMinutes ? Number(estimateMinutes) : null,
         amountCents: amountCents ? Math.round(Number(amountCents) * 100) : 0,
         currency,
         category: category.trim(),
-        notes: notes.trim(),
       }
 
       const newTask = await createTask(taskData)
@@ -331,7 +273,6 @@ function TasksPage() {
       setAmountCents('')
       setCurrency('KES')
       setCategory('')
-      setNotes('')
       setTags('')
       setFormSuccess('Task created successfully.')
     } catch (err) {
@@ -493,35 +434,6 @@ function TasksPage() {
           <p className="task-heading-description">Record upcoming work, assign priorities, and maintain a clear view of deadlines and progress.</p>
         </header>
 
-        <section className="task-panel task-capture-panel" aria-labelledby="quick-capture-heading">
-          <form onSubmit={handleParseCapture}>
-            <div>
-              <p className="task-panel-eyebrow">QUICK CAPTURE · PRESS Q</p>
-              <h2 id="quick-capture-heading">Turn a sentence into a task</h2>
-            </div>
-            <input
-              id="quick-capture-input"
-              type="text"
-              value={captureText}
-              onChange={(event) => { setCaptureText(event.target.value); setCapturePreview(null) }}
-              placeholder="Pay KPLC Friday 5pm 30m high"
-            />
-            <button className="secondary-button" type="submit" disabled={!captureText.trim() || captureBusy}>
-              {captureBusy ? 'Reading...' : 'Preview'}
-            </button>
-          </form>
-          {captureError && <p className="form-error" role="alert">{captureError}</p>}
-          {capturePreview && (
-            <div className="task-capture-preview">
-              <div><strong>{capturePreview.title}</strong><span>{capturePreview.priority} priority</span></div>
-              {capturePreview.dueAt && <small>Due {new Date(capturePreview.dueAt).toLocaleString()}</small>}
-              {capturePreview.estimate && <small>{capturePreview.estimate} minute estimate</small>}
-              {capturePreview.ambiguities?.length > 0 && <p>{capturePreview.ambiguities.join(' · ')}</p>}
-              <button className="primary-button" type="button" onClick={handleSaveCapture} disabled={captureBusy}>Add task</button>
-            </div>
-          )}
-        </section>
-
         <section className="task-panel task-productivity-panel" aria-labelledby="productivity-heading">
           <div className="task-productivity-heading">
             <p className="task-panel-eyebrow">PRODUCTIVITY</p>
@@ -612,26 +524,33 @@ function TasksPage() {
             <form className="task-form" onSubmit={handleCreateTask}>
             <h2 className="visually-hidden" id="create-task-heading">Create a task</h2>
 
-            <label htmlFor="title">Task title</label>
-            <input
-              id="title"
-              type="text"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              maxLength={150}
-              required
-            />
+            <fieldset className="task-form-section">
+              <legend>Task</legend>
+              <div className="task-form-field task-form-field-wide">
+                <label htmlFor="title">Task title</label>
+                <input
+                  id="title"
+                  type="text"
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  maxLength={150}
+                  required
+                />
+              </div>
+              <div className="task-form-field task-form-field-wide">
+                <label htmlFor="description">Description</label>
+                <textarea
+                  id="description"
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  rows={3}
+                />
+              </div>
+            </fieldset>
 
-            <label htmlFor="description">Description</label>
-            <textarea
-              id="description"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              rows={3}
-            />
-
-            <div className="task-inline-fields">
-              <div className="task-inline-field">
+            <fieldset className="task-form-section task-form-schedule">
+              <legend>Schedule</legend>
+              <div className="task-form-field">
                 <label htmlFor="dueDate">Due date</label>
                 <input
                   id="dueDate"
@@ -641,8 +560,11 @@ function TasksPage() {
                   onChange={(event) => setDueDate(event.target.value)}
                 />
               </div>
-
-              <div className="task-inline-field">
+              <div className="task-form-field">
+                <label htmlFor="dueAt">Due time</label>
+                <input id="dueAt" type="time" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />
+              </div>
+              <div className="task-form-field">
                 <label htmlFor="priority">Priority</label>
                 <select
                   id="priority"
@@ -654,22 +576,31 @@ function TasksPage() {
                   <option value="high">High</option>
                 </select>
               </div>
-            </div>
+            </fieldset>
 
-            <label htmlFor="dueAt">Due time</label>
-            <input id="dueAt" type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />
-            <label htmlFor="estimateMinutes">Estimate (minutes)</label>
-            <input id="estimateMinutes" type="number" min="1" value={estimateMinutes} onChange={(event) => setEstimateMinutes(event.target.value)} />
-            <label htmlFor="amountCents">Amount (KES)</label>
-            <input id="amountCents" type="number" min="0" step="0.01" value={amountCents} onChange={(event) => setAmountCents(event.target.value)} />
-            <label htmlFor="currency">Currency</label>
-            <input id="currency" value={currency} maxLength={3} onChange={(event) => setCurrency(event.target.value.toUpperCase())} />
-            <label htmlFor="category">Category</label>
-            <input id="category" value={category} maxLength={80} onChange={(event) => setCategory(event.target.value)} />
-            <label htmlFor="notes">Notes</label>
-            <textarea id="notes" value={notes} rows={2} onChange={(event) => setNotes(event.target.value)} />
-            <label htmlFor="tags">Tags</label>
-            <input id="tags" value={tags} onChange={(event) => setTags(event.target.value)} placeholder="study, exam, travel" />
+            <fieldset className="task-form-section task-form-details">
+              <legend>Details</legend>
+              <div className="task-form-field">
+                <label htmlFor="estimateMinutes">Estimate (minutes)</label>
+                <input id="estimateMinutes" type="number" min="1" value={estimateMinutes} onChange={(event) => setEstimateMinutes(event.target.value)} />
+              </div>
+              <div className="task-form-field">
+                <label htmlFor="amountCents">Amount</label>
+                <input id="amountCents" type="number" min="0" step="0.01" value={amountCents} onChange={(event) => setAmountCents(event.target.value)} />
+              </div>
+              <div className="task-form-field">
+                <label htmlFor="currency">Currency</label>
+                <input id="currency" value={currency} maxLength={3} onChange={(event) => setCurrency(event.target.value.toUpperCase())} />
+              </div>
+              <div className="task-form-field task-category-field">
+                <label htmlFor="category">Category</label>
+                <input id="category" value={category} maxLength={80} onChange={(event) => setCategory(event.target.value)} placeholder="e.g. Work, study, personal" />
+              </div>
+              <div className="task-form-field task-form-field-wide">
+                <label htmlFor="tags">Tags</label>
+                <input id="tags" value={tags} onChange={(event) => setTags(event.target.value)} placeholder="e.g. study, exam, travel" />
+              </div>
+            </fieldset>
 
             {formError && (
               <p className="form-error" role="alert">
